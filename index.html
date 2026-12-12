@@ -38,7 +38,13 @@ button.primary{background:linear-gradient(100deg,#1668ff,#a22cf0)}
     <select id="bmedium"><option value="english">English Medium</option><option value="hindi">Hindi Medium</option></select>
     <select id="bclass"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
     <input id="bsubject" placeholder="Subject, e.g. Science" maxlength="40"><input id="btitle" placeholder="Book title" maxlength="80">
-    <input id="burl" placeholder="https://ncert.nic.in/... (PDF or ZIP link)"><button class="primary" id="addBook">Add book</button>
+    <input id="burl" placeholder="https://ncert.nic.in/... (PDF or ZIP link)"><button class="primary" id="addBook">Add book from link</button>
+    <p><b>Or upload a PDF directly</b> (uses the Book title, class, medium and subject above). Upload only books you have the right to share.</p>
+    <input type="file" id="bfile" accept="application/pdf,.pdf"><button class="primary" id="uploadBook">Upload PDF and add book</button>
+    <details><summary>PDF storage setup (one time)</summary>
+      <input id="ghRepo" placeholder="GitHub repository, e.g. yeditsstudio-rgb/jaagro-books">
+      <input id="ghToken" type="password" placeholder="GitHub token (stays only in this browser)" autocomplete="off">
+      <button id="saveGh">Save storage settings</button></details>
     <p>Add many at once, one per line: <code>english,10,Science,Book title,https://ncert.nic.in/...</code></p>
     <textarea id="bulk" rows="4"></textarea><button id="addBulk">Add all lines</button>
     <div class="scroll"><table id="books"></table></div></div>
@@ -83,7 +89,7 @@ async function load() {
   const books = (await Fire.list("books")).sort((a, b) => `${a.medium}${a.klass.padStart(2, "0")}${a.subject}`.localeCompare(`${b.medium}${b.klass.padStart(2, "0")}${b.subject}`));
   $("books").replaceChildren(row(["Medium", "Class", "Subject", "Title", "Action"], [], "th"), ...books.map(k => row([k.medium, k.klass, k.subject, k.title], [
     ["Test link", async () => { window.open(k.url, "_blank", "noopener"); }],
-    ["Delete", async () => { await Fire.remove("books/" + k.id); await load(); }]])));
+    ["Delete", async () => { await Fire.remove("books/" + k.id); if (k.path) await removeUpload(k.path).catch(() => {}); await load(); }]])));
   $("banner").value = (await Fire.get("config/app"))?.banner || "";
   const isOwner = Fire.session.email === OWNER.toLowerCase();
   $("team").hidden = !isOwner;
@@ -139,12 +145,44 @@ $("addCode").onclick = run(async () => {
 function book(medium, klass, subject, title, url) {
   const b = { medium: medium.trim().toLowerCase(), klass: klass.trim(), subject: subject.trim(), title: title.trim(), url: url.trim() };
   if (!["english", "hindi"].includes(b.medium) || !/^([6-9]|1[0-2])$/.test(b.klass) || !b.subject || !b.title) throw new Error("Check medium, class, subject and title: " + b.title);
-  if (!/^https:\/\/(www\.)?ncert\.nic\.in\/\S+\.(pdf|zip)$/i.test(b.url)) throw new Error("Use an official ncert.nic.in PDF or ZIP link: " + b.url);
+  if (!/^https:\/\/(www\.)?ncert\.nic\.in\/\S+\.(pdf|zip)$/i.test(b.url) && !/^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/main\/\S+\.pdf$/i.test(b.url)) throw new Error("Use an official ncert.nic.in PDF or ZIP link: " + b.url);
   return b;
 }
 $("addBook").onclick = run(async () => {
   await Fire.add("books", book($("bmedium").value, $("bclass").value, $("bsubject").value, $("btitle").value, $("burl").value));
   $("btitle").value = $("burl").value = ""; await load(); note("Book added.");
+});
+// Direct PDF upload: the file is stored in a public GitHub repository and the book points to it
+const gh = { get repo() { return localStorage.getItem("jaagro-gh-repo") || ""; }, get token() { return localStorage.getItem("jaagro-gh-token") || ""; } };
+$("ghRepo").value = gh.repo;
+$("saveGh").onclick = run(async () => {
+  const repo = $("ghRepo").value.trim(), token = $("ghToken").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Repository must look like owner/name");
+  localStorage.setItem("jaagro-gh-repo", repo); if (token) localStorage.setItem("jaagro-gh-token", token);
+  $("ghToken").value = ""; note("Storage settings saved in this browser.");
+});
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "book";
+const api = (path, opt = {}) => fetch("https://api.github.com/repos/" + gh.repo + "/contents/" + path, { ...opt, headers: { Authorization: "Bearer " + gh.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } });
+async function removeUpload(path) {
+  if (!gh.token || !gh.repo) return;
+  const r = await api(path.split("/").map(encodeURIComponent).join("/")); if (!r.ok) return;
+  const { sha } = await r.json();
+  await api(path.split("/").map(encodeURIComponent).join("/"), { method: "DELETE", body: JSON.stringify({ message: "Remove book", sha }) });
+}
+$("uploadBook").onclick = run(async () => {
+  if (!gh.repo || !gh.token) throw new Error("First open 'PDF storage setup' and save the repository and token.");
+  const f = $("bfile").files[0];
+  if (!f || !/\.pdf$/i.test(f.name)) throw new Error("Choose a PDF file.");
+  if (f.size > 90 * 1024 * 1024) throw new Error("PDF is bigger than 90 MB. Make it smaller or use a link.");
+  const entry = book($("bmedium").value, $("bclass").value, $("bsubject").value, $("btitle").value, "https://raw.githubusercontent.com/x/y/main/x.pdf");
+  const path = `books/${entry.medium}/${entry.klass}/${slug(entry.subject)}-${slug(entry.title)}-${Date.now()}.pdf`;
+  note("Uploading... please wait");
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
+  const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message: "Add book", content: data, branch: "main" }) });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? "GitHub refused the upload. Check the repository name and that the token has Contents read and write access." : "Upload failed (" + r.status + ")");
+  entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
+  await Fire.add("books", entry);
+  $("bfile").value = $("btitle").value = ""; await load(); note("PDF uploaded and book added.");
 });
 $("addBulk").onclick = run(async () => {
   const list = $("bulk").value.split("\n").filter(l => l.trim()).map(l => {
