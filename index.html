@@ -113,7 +113,33 @@ async function enter() {
   if (!ok) return note("Verify your email to continue.");
   await load();
 }
-$("form").onsubmit = run(async () => { await Fire.logIn($("email").value.trim(), $("pass").value); await enter(); });
+// Login lock: 5 wrong passwords = 15 minutes locked on this browser
+const LK = "jaagro-lock", MAXTRY = 5, LOCKMIN = 15;
+const lockState = () => { try { return JSON.parse(localStorage.getItem(LK)) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } };
+const lockSave = v => { try { localStorage.setItem(LK, JSON.stringify(v)); } catch {} };
+function lockLeft() { const l = lockState(); if (l.until > Date.now()) return Math.ceil((l.until - Date.now()) / 1000); if (l.until) lockSave({ n: 0, until: 0 }); return 0; }
+let lockTimer;
+function lockUi() {
+  const left = lockLeft(), btn = $("form").querySelector("button.primary");
+  btn.disabled = left > 0;
+  if (left > 0) { note(`Too many wrong attempts. Try again in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`); clearTimeout(lockTimer); lockTimer = setTimeout(lockUi, 1000); }
+  else if (btn.dataset.wasLocked) { note(""); }
+  btn.dataset.wasLocked = left > 0 ? "1" : "";
+}
+$("form").onsubmit = run(async () => {
+  if (lockLeft() > 0) { lockUi(); return; }
+  try { await Fire.logIn($("email").value.trim(), $("pass").value); lockSave({ n: 0, until: 0 }); }
+  catch (x) {
+    if (x.status === 400) {
+      const l = lockState(); l.n++;
+      if (l.n >= MAXTRY) { l.until = Date.now() + LOCKMIN * 60000; lockSave(l); lockUi(); return; }
+      lockSave(l); throw new Error(`${x.message} (${MAXTRY - l.n} ${MAXTRY - l.n === 1 ? "try" : "tries"} left)`);
+    }
+    throw x;
+  }
+  await enter();
+});
+lockUi();
 $("create").onclick = run(async () => { if (!$("form").reportValidity()) return; await Fire.signUp($("email").value.trim(), $("pass").value); await Fire.verify(); await enter(); note("Verification email sent. Check inbox and spam."); });
 $("forgot").onclick = run(async () => { await Fire.reset($("email").value.trim()); note("Reset email sent."); });
 $("send").onclick = run(async () => { await Fire.verify(); note("Verification email sent. Check inbox and spam."); });
