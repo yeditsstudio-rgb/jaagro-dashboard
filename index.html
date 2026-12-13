@@ -48,6 +48,14 @@ button.primary{background:linear-gradient(100deg,#1668ff,#a22cf0)}
     <p>Add many at once, one per line: <code>english,10,Science,Book title,https://ncert.nic.in/...</code></p>
     <textarea id="bulk" rows="4"></textarea><button id="addBulk">Add all lines</button>
     <div class="scroll"><table id="books"></table></div></div>
+  <div class="card"><b>Extra folders (notes, other books)</b>
+    <p>Create a folder like "Extra Notes" or "JEE Books". Students see it on the Books page next to the classes.</p>
+    <input id="fname" placeholder="New folder name" maxlength="40"><button class="primary" id="addFolder">Create folder</button>
+    <select id="xfolder"></select><input id="xtitle" placeholder="Title, e.g. Chapter 1 Notes" maxlength="80">
+    <input id="xurl" placeholder="https://... (direct PDF or ZIP link)"><button class="primary" id="addExtraLink">Add to folder from link</button>
+    <p><b>Or upload a PDF into the folder</b> (uses the same storage setup as Books). Upload only content you have the right to share.</p>
+    <input type="file" id="xfile" accept="application/pdf,.pdf"><button class="primary" id="uploadExtra">Upload PDF to folder</button>
+    <div class="scroll"><table id="extras"></table></div></div>
   <div class="card"><b>Users</b><input id="search" placeholder="Search name, email or class"><button id="csv">Download CSV</button><div class="scroll"><table id="users"></table></div></div>
   <div class="card" id="team" hidden><b>Team access</b><input type="email" id="member" placeholder="Email to allow"><button id="allow">Give access</button><div class="scroll"><table id="admins"></table></div></div>
 </main>
@@ -86,7 +94,9 @@ async function load() {
   drawUsers();
   const sent = (await Fire.list("notifications")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   $("sent").replaceChildren(...sent.map(n => row([day(n.createdAt), n.title, n.target === "all" ? "All" : users.find(u => u.id === n.target)?.email || "One user"], [["Delete", async () => { await Fire.remove("notifications/" + n.id); await load(); }]])));
-  const books = (await Fire.list("books")).sort((a, b) => `${a.medium}${a.klass.padStart(2, "0")}${a.subject}`.localeCompare(`${b.medium}${b.klass.padStart(2, "0")}${b.subject}`));
+  const allBooks = await Fire.list("books");
+  drawExtras(allBooks.filter(b => b.folder));
+  const books = allBooks.filter(b => !b.folder).sort((a, b) => `${a.medium}${a.klass.padStart(2, "0")}${a.subject}`.localeCompare(`${b.medium}${b.klass.padStart(2, "0")}${b.subject}`));
   $("books").replaceChildren(row(["Medium", "Class", "Subject", "Title", "Action"], [], "th"), ...books.map(k => row([k.medium, k.klass, k.subject, k.title], [
     ["Test link", async () => { window.open(k.url, "_blank", "noopener"); }],
     ["Delete", async () => { await Fire.remove("books/" + k.id); if (k.path) await removeUpload(k.path).catch(() => {}); await load(); }]])));
@@ -183,6 +193,58 @@ $("uploadBook").onclick = run(async () => {
   entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
   await Fire.add("books", entry);
   $("bfile").value = $("btitle").value = ""; await load(); note("PDF uploaded and book added.");
+});
+// Extra folders: a folder is a placeholder entry, and its items are books with the same folder name
+function drawExtras(list) {
+  const names = [...new Set(list.map(b => b.folder))].sort((a, b) => a.localeCompare(b));
+  const keep = $("xfolder").value;
+  $("xfolder").replaceChildren(...names.map(n => new Option(n, n)));
+  if (names.includes(keep)) $("xfolder").value = keep;
+  const rows = [row(["Folder", "Title", "Action"], [], "th")];
+  for (const n of names) {
+    rows.push(row(["📂 " + n, "", ""], [["Delete folder", async () => {
+      if (!confirm('Delete folder "' + n + '" and everything in it?')) return;
+      for (const b of list.filter(x => x.folder === n)) { await Fire.remove("books/" + b.id); if (b.path) await removeUpload(b.path).catch(() => {}); }
+      await load(); note("Folder deleted.");
+    }]]));
+    for (const k of list.filter(x => x.folder === n && !x.placeholder)) rows.push(row(["", k.title, ""], [
+      ["Test link", async () => { window.open(k.url, "_blank", "noopener"); }],
+      ["Delete", async () => { await Fire.remove("books/" + k.id); if (k.path) await removeUpload(k.path).catch(() => {}); await load(); }]]));
+  }
+  $("extras").replaceChildren(...rows);
+}
+function extra(folder, title, url) {
+  const b = { folder: folder.trim(), title: title.trim(), url: url.trim(), medium: "", klass: "", subject: "" };
+  if (!b.folder) throw new Error("Choose a folder first (create one above).");
+  if (!b.title) throw new Error("Write a title.");
+  if (!/^https:\/\/\S+\.(pdf|zip)(\?\S*)?$/i.test(b.url)) throw new Error("Use a direct https link ending in .pdf or .zip");
+  return b;
+}
+$("addFolder").onclick = run(async () => {
+  const name = $("fname").value.trim().replace(/\s+/g, " ");
+  if (!name || name.length > 40) throw new Error("Write a folder name (up to 40 letters).");
+  if ((await Fire.list("books")).some(b => b.folder && b.folder.toLowerCase() === name.toLowerCase())) throw new Error("This folder already exists.");
+  await Fire.add("books", { folder: name, placeholder: true, title: "", url: "", medium: "", klass: "", subject: "" });
+  $("fname").value = ""; await load(); $("xfolder").value = name; note("Folder created. Now add books or notes to it.");
+});
+$("addExtraLink").onclick = run(async () => {
+  await Fire.add("books", extra($("xfolder").value, $("xtitle").value, $("xurl").value));
+  $("xtitle").value = $("xurl").value = ""; await load(); note("Added to folder.");
+});
+$("uploadExtra").onclick = run(async () => {
+  if (!gh.repo || !gh.token) throw new Error("First open 'PDF storage setup' in the Books card and save the repository and token.");
+  const f = $("xfile").files[0];
+  if (!f || !/\.pdf$/i.test(f.name)) throw new Error("Choose a PDF file.");
+  if (f.size > 90 * 1024 * 1024) throw new Error("PDF is bigger than 90 MB. Make it smaller or use a link.");
+  const entry = extra($("xfolder").value, $("xtitle").value, "https://x.y/z.pdf");
+  const path = `extra/${slug(entry.folder)}/${slug(entry.title)}-${Date.now()}.pdf`;
+  note("Uploading... please wait");
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
+  const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message: "Add notes", content: data, branch: "main" }) });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? "GitHub refused the upload. Check the repository name and that the token has Contents read and write access." : "Upload failed (" + r.status + ")");
+  entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
+  await Fire.add("books", entry);
+  $("xfile").value = $("xtitle").value = ""; await load(); note("PDF uploaded and added to the folder.");
 });
 $("addBulk").onclick = run(async () => {
   const list = $("bulk").value.split("\n").filter(l => l.trim()).map(l => {
