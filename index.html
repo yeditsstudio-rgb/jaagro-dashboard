@@ -195,10 +195,15 @@ $("addBook").onclick = run(async () => {
 const gh = { get repo() { return localStorage.getItem("jaagro-gh-repo") || ""; }, get token() { return localStorage.getItem("jaagro-gh-token") || ""; } };
 $("ghRepo").value = gh.repo;
 $("saveGh").onclick = run(async () => {
-  const repo = $("ghRepo").value.trim(), token = $("ghToken").value.trim();
+  const repo = $("ghRepo").value.trim(), token = $("ghToken").value.replace(/\s+/g, "");
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Repository must look like owner/name");
   localStorage.setItem("jaagro-gh-repo", repo); if (token) localStorage.setItem("jaagro-gh-token", token);
-  $("ghToken").value = ""; note("Storage settings saved in this browser.");
+  $("ghToken").value = "";
+  const t = gh.token, shape = t ? "Token length " + t.length + (t.startsWith("github_pat_") ? ", starts correctly" : ", does NOT start with github_pat_") : "No token saved";
+  if (!t) { note("Repository saved. " + shape + ". Paste your token and press Save again."); return; }
+  const c = await fetch("https://api.github.com/repos/" + repo, { headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" } });
+  let perm = ""; try { const j = await c.clone().json(); if (c.ok) perm = j.permissions && j.permissions.push ? " Write access: yes." : " WARNING: the token cannot write to this repository (needs Contents: Read and write)."; } catch (e) {}
+  note(c.ok ? "Saved. GitHub accepted the token for " + repo + "." + perm : "Saved, but GitHub says " + c.status + (c.status === 401 ? " (token is not valid: copy it again completely, or create a new one)" : c.status === 404 ? " (repository not found for this token: check the name and repository access)" : "") + ". " + shape + ".");
 });
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "book";
 const api = (path, opt = {}) => fetch("https://api.github.com/repos/" + gh.repo + "/contents/" + path, { ...opt, headers: { Authorization: "Bearer " + gh.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } });
