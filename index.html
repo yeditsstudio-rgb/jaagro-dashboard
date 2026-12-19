@@ -214,7 +214,7 @@ async function ghError(r, path) {
     : r.status === 403 ? "The token cannot write here. Give it Contents: Read and write on this repository."
     : r.status === 422 ? "GitHub rejected the file (" + m + ")."
     : "Upload failed.";
-  return new Error("GitHub error " + r.status + (m ? " - " + m : "") + ". " + hint);
+  return new Error("GitHub error " + r.status + (m ? " - " + m : "") + ". " + hint + " [This browser has: repo " + (gh.repo || "none") + ", token length " + gh.token.length + ", page " + location.host + "]");
 }
 async function removeUpload(path) {
   if (!gh.token || !gh.repo) return;
