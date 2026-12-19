@@ -202,6 +202,15 @@ $("saveGh").onclick = run(async () => {
 });
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "book";
 const api = (path, opt = {}) => fetch("https://api.github.com/repos/" + gh.repo + "/contents/" + path, { ...opt, headers: { Authorization: "Bearer " + gh.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } });
+async function ghError(r, path) {
+  let m = ""; try { m = (await r.json()).message || ""; } catch (e) {}
+  const hint = r.status === 401 ? "The token is wrong or expired. Make a new token and save it again."
+    : r.status === 404 ? "GitHub cannot find the repository '" + gh.repo + "' (or the token has no access to it). Check the name (owner/repo) and that the token was created for this repository."
+    : r.status === 403 ? "The token cannot write here. Give it Contents: Read and write on this repository."
+    : r.status === 422 ? "GitHub rejected the file (" + m + ")."
+    : "Upload failed.";
+  return new Error("GitHub error " + r.status + (m ? " - " + m : "") + ". " + hint);
+}
 async function removeUpload(path) {
   if (!gh.token || !gh.repo) return;
   const r = await api(path.split("/").map(encodeURIComponent).join("/")); if (!r.ok) return;
@@ -218,7 +227,7 @@ $("uploadBook").onclick = run(async () => {
   note("Uploading... please wait");
   const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
   const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message: "Add book", content: data, branch: "main" }) });
-  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? "GitHub refused the upload. Check the repository name and that the token has Contents read and write access." : "Upload failed (" + r.status + ")");
+  if (!r.ok) throw await ghError(r, path);
   entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
   await Fire.add("books", entry);
   $("bfile").value = $("btitle").value = ""; await load(); note("PDF uploaded and book added.");
@@ -270,7 +279,7 @@ $("uploadExtra").onclick = run(async () => {
   note("Uploading... please wait");
   const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
   const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message: "Add notes", content: data, branch: "main" }) });
-  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? "GitHub refused the upload. Check the repository name and that the token has Contents read and write access." : "Upload failed (" + r.status + ")");
+  if (!r.ok) throw await ghError(r, path);
   entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
   await Fire.add("books", entry);
   $("xfile").value = $("xtitle").value = ""; await load(); note("PDF uploaded and added to the folder.");
