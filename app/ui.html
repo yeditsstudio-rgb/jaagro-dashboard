@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.5 system-ui,sans-serif;color:#f2f3ff;background:#080a1f;min-height:100vh;padding:20px 18px 180px;overflow-x:hidden}
+.blob{position:fixed;width:420px;height:420px;border-radius:50%;opacity:.4;z-index:-1}
+.b1{background:radial-gradient(circle,#0066ff,#0066ff00 70%);top:-160px;left:-170px}.b2{background:radial-gradient(circle,#c026d3,#c026d300 70%);bottom:-150px;right:-190px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:28px;background:linear-gradient(90deg,#22e4ff,#ff6ae6);-webkit-background-clip:text;color:transparent}
+.chip{padding:5px 12px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;font-size:13px}
+.page{display:none}.page.on{display:block;animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+.hero{position:relative;width:240px;height:240px;margin:18px auto;display:grid;place-items:center}
+.hero img{width:136px;height:136px;filter:drop-shadow(0 0 22px #7c5cff);z-index:1}
+.ring{position:absolute;inset:30px;border-radius:50%;border:2px solid #6f7bff;opacity:0}
+.live .ring:nth-child(1){opacity:.55;transform:scale(1.05)}
+.orbit{position:absolute;inset:14px;border-radius:50%;border:1px dashed #ffffff30}
+.orbit:after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:#22e4ff;box-shadow:0 0 14px #22e4ff}
+#status{text-align:center;font-size:17px;min-height:26px}
+#clock{text-align:center;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:2px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;transition:transform .15s}button:active{transform:scale(.95)}
+.big{display:block;width:100%;padding:17px;margin-top:14px;border-radius:18px;font-weight:700;font-size:17px;background:linear-gradient(100deg,#1668ff,#8b2cf5,#e23bd0);background-size:200%;box-shadow:0 10px 30px #7b2ff755}
+.live #study{background:#ffffff18;box-shadow:none;border:1px solid #ff6ae6aa}
+.card{background:#ffffff0f;border:1px solid #ffffff1f;border-radius:20px;padding:16px;margin-top:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stats .card{text-align:center}.stats b{display:block;font-size:24px;color:#22e4ff}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:#00000040;border:1px solid #ffffff22;border-radius:12px;padding:12px;margin-top:8px;outline:0}
+input:focus,textarea:focus{border-color:#22e4ff}
+input[type=range]{width:100%;margin-top:12px;accent-color:#a855f7}
+.sounds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sounds button{padding:14px;border-radius:14px;background:#00000040;border:1px solid #ffffff22}
+.sounds button.sel{background:linear-gradient(135deg,#1668ff,#a22cf0);border-color:#fff8}
+.ghost{width:100%;margin-top:12px;padding:12px;border-radius:12px;background:#ffffff18}
+nav{position:fixed;left:14px;right:14px;bottom:14px;display:flex;padding:6px;border-radius:22px;background:#151838ee;border:1px solid #ffffff22;z-index:2}
+nav button{flex:1;padding:12px;border-radius:16px;background:none;color:#a7abd1}
+nav button.on{background:linear-gradient(135deg,#1668ff,#a22cf0);color:#fff}
+#alarm{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;animation:flash .8s infinite alternate}
+#alarm.on{display:flex}
+@keyframes flash{from{background:#4a0630}to{background:#d1124f}}
+#alarm img{width:150px;animation:shake .35s linear infinite}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#alarmText{font-size:30px;font-weight:800;margin:26px 0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#alarm{background:#a50f40}}
+h1,h2{overflow-wrap:anywhere}
+#avatar,#bigAvatar,#homeAvatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#22e4ff,#e23bd0);font-weight:800;display:grid;place-items:center}
+#bigAvatar{width:84px;height:84px;font-size:32px;margin:0 auto 8px}
+#banner{border-color:#22e4ff88;overflow-wrap:anywhere}[hidden]{display:none!important}
+#gate{position:fixed;inset:0;z-index:5;background:radial-gradient(circle at top,#1b2270,#080a1f 65%);overflow:auto;padding:30px 24px;text-align:center}
+#gate img{width:96px}
+#gate input{width:100%;font:inherit;color:inherit;background:#00000050;border:1px solid #ffffff30;border-radius:12px;padding:13px;margin-top:10px}
+#gate #agreeRow{display:block;text-align:left;margin-top:12px;font-size:13px;color:#c5c8ea}
+.link{background:none;display:block;margin:14px auto 0;color:#7fd8ff}#error{color:#ff8fa8;margin-top:12px;min-height:22px}
+.msg{border-top:1px solid #ffffff1f;padding:10px 0;overflow-wrap:anywhere}
+#gate a{color:#7fd8ff}
+#fab{position:fixed;right:30px;bottom:96px;width:62px;height:62px;border-radius:50%;font-size:28px;background:linear-gradient(135deg,#22c8ff,#a22cf0);box-shadow:0 8px 24px #7b2ff7aa;z-index:3}
+.seg{display:flex;gap:6px;padding:5px;margin-top:16px;border-radius:16px;background:#00000040}.seg button{flex:1;padding:10px;border-radius:12px;background:none}.seg .on{background:linear-gradient(135deg,#1668ff,#a22cf0)}
+#crumb{margin-top:16px;font-weight:700}#crumb button{background:#ffffff18;border-radius:10px;padding:6px 12px;margin-right:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.tile{padding:20px 10px;border-radius:18px;background:#ffffff0f;border:1px solid #ffffff1f;overflow-wrap:anywhere}.tile b{display:block;font-size:30px}
+.book{overflow-wrap:anywhere}.book .row{display:flex;gap:8px}.book .row button{flex:1}.small{font-size:12px;color:#9aa0c3;margin-top:18px}
+.plan{display:block;width:100%;text-align:left;padding:18px;margin-top:12px;border-radius:18px;background:#ffffff0f;border:2px solid #ffffff22}.plan.sel{border-color:#22e4ff;background:#22e4ff14}.plan b{font-size:24px;display:block}.tag{float:right;background:linear-gradient(90deg,#ffb020,#ff5ea8);color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px}
+.row2{display:flex;gap:8px;margin-top:12px}.row2 input{margin:0!important;flex:1;min-width:0}.row2 button{padding:0 18px;border-radius:12px;background:#ffffff18}#payNote{margin-top:12px;color:#ffd37a}
+.tapcard{display:block;width:100%;text-align:center;margin-top:12px}.tapcard b{display:inline;font-size:17px;color:#22e4ff}
+.sub{font-size:12px;color:#9aa0c3;margin-top:8px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:140px;margin-top:14px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#a7abd1}
+.bars i{display:block;width:100%;min-height:3px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#22e4ff,#a22cf0)}
+.bubble{margin-top:10px;padding:12px 14px;border-radius:16px;max-width:92%;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.me{margin-left:auto;background:linear-gradient(135deg,#1668ff,#a22cf0)}.bubble.ai{background:#ffffff14;border:1px solid #ffffff1f}.bubble img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
+.askrow{display:flex;gap:8px;align-items:flex-end;margin-top:14px}.askrow textarea{margin:0;flex:1;min-width:0;resize:none}.askrow button{padding:12px 14px;border-radius:12px;background:#ffffff18}.askrow #ask{background:linear-gradient(135deg,#1668ff,#a22cf0);font-weight:700}
+#attached{margin-top:8px;font-size:13px;color:#7fd8ff}
+.onhome header,.onhome #fab{display:none}
+.homeTop{display:flex;align-items:center;gap:12px;margin-top:6px}.homeTop .who{flex:1;min-width:0}.homeTop .who b{font-size:20px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homeAvatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#22e4ff,#e23bd0);font-weight:800;font-size:20px;display:grid;place-items:center;border:2px solid #22e4ff;color:#fff}
+.streak{padding:8px 13px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;font-weight:800;color:#ff9a3c;font-size:13px}
+.studycard{text-align:center;padding:18px 14px}.studycard img{width:92px;height:92px;border-radius:22px;filter:drop-shadow(0 0 22px #7c5cff)}
+.studycard #status{margin-top:8px;font-size:14px;color:#7fd8ff}.studycard #clock{font-size:42px}.studycard .big{margin-top:12px}.studycard #planChip{margin-top:8px}
+.goal{display:flex;gap:14px;align-items:center;text-align:left;width:100%;color:#fff}.goal b{font-size:17px;color:#fff}
+.gring{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(#22e4ff var(--p,0%),#ffffff1c 0)}.gring i{width:58px;height:58px;border-radius:50%;background:#0d1030;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px}
+#goalPick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#goalPick button{padding:9px 14px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;font-size:13px;color:#fff}#goalPick button.sel{background:#1668ff}
+.wkhead{display:flex;justify-content:space-between;align-items:center}
+.tools2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}.tools2 button{background:#ffffff0f;border:1px solid #ffffff1f;border-radius:20px;padding:16px 6px;color:#fff;font-size:14px}.tools2 span{display:block;font-size:28px;margin-bottom:4px}
+
+.pl-top{display:flex;align-items:center;gap:8px;margin-top:16px}.pl-top h2{flex:1;margin:0;font-size:22px}
+.pl-top button,.seg button{padding:8px 14px;border-radius:12px;background:#ffffff18;color:#fff;font-size:14px}
+.seg{display:flex;gap:6px;margin-top:12px}.seg button{flex:1;padding:10px}.seg button.on{background:#1668ff}
+.wkrow{display:flex;gap:6px;margin-top:12px}.wkrow button{flex:1;padding:8px 0;border-radius:14px;background:#ffffff10;border:1px solid #ffffff18;color:#fff;font-size:12px;line-height:1.5}.wkrow button b{display:block;font-size:16px}.wkrow button.sel{background:linear-gradient(135deg,#1668ff,#a22cf0)}.wkrow button.today{border-color:#22e4ff}
+.pbar{height:8px;border-radius:9px;background:#ffffff1c;margin-top:10px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#22e4ff,#a22cf0)}
+.sess{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px;border-radius:16px;background:#ffffff0f;border:1px solid #ffffff1f;border-left:5px solid var(--c,#22e4ff);width:100%;text-align:left;color:#fff}
+.sess .tick{width:30px;height:30px;border-radius:50%;border:2px solid #ffffff55;flex:none;display:grid;place-items:center;font-size:16px;background:none;color:#fff;padding:0}.sess.done .tick{background:#22c55e;border-color:#22c55e}.sess.done .nm{text-decoration:line-through;opacity:.6}
+.sess .mid{flex:1;min-width:0}.sess .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sess .tm{font-size:12px;color:#a7abd1;margin-top:2px}
+.pri{font-size:11px;padding:3px 8px;border-radius:99px;background:#ffffff18;flex:none}
+.tgrid{position:relative;margin-top:12px;border-left:1px solid #ffffff22;margin-left:38px}.tgrid .hr{position:absolute;left:-38px;right:0;border-top:1px solid #ffffff12;font-size:10px;color:#8f94bd;height:0}.tgrid .hr span{position:absolute;top:-7px;left:0}
+.tgrid .blk{position:absolute;left:6px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;overflow:hidden;background:var(--c);color:#fff;border:0;text-align:left;opacity:.95}.tgrid .blk.done{opacity:.45}
+.fl{display:block;font-size:13px;color:#a7abd1;margin-top:14px}
+.fld,.planform select,.planform input[type=time],.planform input[type=date]{width:100%;font:inherit;color:inherit;background:#00000040;border:1px solid #ffffff22;border-radius:12px;padding:12px;margin-top:6px;outline:0;color-scheme:dark}
+.planform select option{background:#0d1030}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.chips button{min-width:40px;padding:9px 11px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff22;color:#fff;font-size:13px}.chips button.sel{background:#1668ff}
+.chips .col{width:34px;height:34px;min-width:0;padding:0;border:3px solid transparent;background:var(--c)}.chips .col.sel{border-color:#fff;background:var(--c)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sug{margin-top:10px;padding:12px;border-radius:14px;background:#ffffff0c;border:1px dashed #ffffff30}.sug p{margin:0 0 8px;font-size:14px}.sug .acts{display:flex;gap:8px}.sug .acts button{padding:8px 14px;border-radius:10px;background:#ffffff18;color:#fff;font-size:13px}.sug .acts button.ok{background:#1668ff}
+.prow{margin-top:12px;font-size:13px}.prow .l{display:flex;justify-content:space-between;color:#a7abd1}
+.errtxt{color:#ff8a8a;font-size:13px;margin-top:10px;min-height:16px}
+.ico{width:1.2em;height:1.2em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tools2 button span{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 8px;border-radius:15px;background:linear-gradient(135deg,#22e4ff33,#a22cf033);border:1px solid #ffffff22;color:#22e4ff;font-size:inherit}.tools2 button span .ico{width:26px;height:26px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px}nav button .ico{width:22px;height:22px}
+#fab{display:grid;place-items:center;color:#fff}#fab .ico{width:30px;height:30px}
+.tile b .ico{width:36px;height:36px;color:#22e4ff}
+.sounds button{display:flex;align-items:center;justify-content:center;gap:8px}
+#attach .ico{width:24px;height:24px}.bigico .ico{width:56px;height:56px;color:#ffd24a}
+.streak .ico{color:#ff9a3c}.ok-ico{color:#22c55e}.warn-ico{color:#f59e0b}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5h4v5h4.5V10"/></symbol><symbol id="i-books" viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v17H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M13 3h5.5A1.5 1.5 0 0 1 20 4.5v14a1.5 1.5 0 0 1-1.5 1.5H13z"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-4"/><path d="M12.5 16V8"/><path d="M17 16v-6"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h2M12 14h2M8 17.5h2"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18.5h6M10 21.5h4"/><path d="M12 3a6.5 6.5 0 0 0-3.7 11.8c.5.4.7 1 .7 1.7h6c0-.7.2-1.3.7-1.7A6.5 6.5 0 0 0 12 3z"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21.5c3.9 0 6.5-2.6 6.5-6.3 0-2.6-1.3-4.4-3-6.2-.4 1.6-1.2 2.6-2.5 2.9.3-3.5-1-6.4-3.7-8.4.1 3.7-3.8 5.2-3.8 10.6 0 3.8 2.6 7.4 6.5 7.4z"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3.5 8l4.3 4.2L12 5l4.2 7.2L20.5 8l-1.8 10.5H5.3z"/><path d="M6 21h12"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.6l1.5-2h5.8l1.5 2H18a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16 9.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6 7l.9 12.5a1.5 1.5 0 0 0 1.5 1.4h7.2a1.5 1.5 0 0 0 1.5-1.4L18 7"/><path d="M10 11v6M14 11v6"/></symbol><symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M4 8v8M20 8v8M1.5 10.5v3M22.5 10.5v3"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M4.5 18h15v3h-15z"/><path d="M12 3v2M4.5 6l1.5 1.3M19.5 6 18 7.3"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r=".8"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9"/></symbol><symbol id="i-report" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3.5L20 7"/><path d="M15 7h5v5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15.5H6.5A1.5 1.5 0 0 0 5 20z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18.5"/></symbol><symbol id="i-party" viewBox="0 0 24 24"><path d="M4 20 8.5 8l7.5 7.5z"/><path d="M13 5l.5-2M17.5 8.5 20 8M16 4.5v.01M20 12.5v.01"/></symbol><symbol id="i-science" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.7 1.7 0 0 0 1.5 2.5h11A1.7 1.7 0 0 0 19 19l-5.5-9.5v-6"/><path d="M7.5 15h9"/></symbol><symbol id="i-math" viewBox="0 0 24 24"><path d="M5 6h6M8 3v6M14 6h6M5 17h6M14 15.5l6 3M20 15.5l-6 3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 3.8 5.6 3.8 9S14.700 18.400 12 21c-2.700-2.600-3.800-5.600-3.800-9S9.300 5.600 12 3z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2.5L15 19.5V4.5L7.5 9H5a1 1 0 0 0-1 1z"/><path d="M18.5 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13.500 15-14.500-.5 10-6 15-13.500 14.500"/><path d="M5 19c3-4 6-6.500 9.500-8.500"/></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 9.500 12 4l9 5.500H3z"/><path d="M5.500 12v6M10 12v6M14 12v6M18.500 12v6"/><path d="M3.500 20.500h17"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500z"/><path d="m14.500 6 3 3"/></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3.500" y="7.500" width="17" height="12" rx="2"/><path d="M9 7.500V6a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 6v1.500"/><path d="M3.500 13h17"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M2.500 19h19"/></symbol><symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10"/><path d="M5 7h14"/><path d="m5 7-2.500 6a3 3 0 0 0 5 0zM19 7l-2.500 6a3 3 0 0 0 5 0z"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M9 5 3.500 7v12L9 17l6 2 5.500-2V5L15 7z"/><path d="M9 5v12M15 7v12"/></symbol></svg>
+<div class="blob b1"></div><div class="blob b2"></div>
+<header><h1>Jaagro</h1><div style="display:flex;gap:10px;align-items:center"><span class="chip" id="chip">OFF</span><button id="avatar" data-p="profile" aria-label="Profile"></button></div></header>
+<div class="card" id="banner" hidden></div>
+
+<section class="page on" id="home">
+  <div class="homeTop"><button id="homeAvatar" aria-label="Profile"></button><div class="who"><span class="small" id="hello">Good evening</span><b id="homeName"></b></div><div class="streak" id="streak"><svg class="ico"><use href="#i-flame"/></svg> 0 days</div></div>
+  <div class="card studycard"><img src="logo.png" alt="Jaagro"><div id="status"></div><div id="clock">00:00</div>
+    <button class="ghost" id="planChip"><svg class="ico"><use href="#i-crown"/></svg> Get Premium</button>
+    <button class="big" id="study">Study Mode ON</button></div>
+  <button class="card goal" id="goalCard"><div class="gring" id="gring"><i id="gpct">0%</i></div><div><b>Today's goal</b><div class="sub" id="gtext"></div><div class="sub" id="ghint" style="color:#22e4ff"></div></div></button>
+  <div id="goalPick" hidden></div>
+  <div class="tools2"><button id="statsBtn"><span><svg class="ico"><use href="#i-chart"/></svg></span>Study time</button><button id="planTile"><span><svg class="ico"><use href="#i-calendar"/></svg></span>Planner<div class="sub" id="planCount" style="margin:2px 0 0"></div></button><button id="doubtTile"><span><svg class="ico"><use href="#i-bulb"/></svg></span>Doubt</button></div>
+  <div class="card"><div class="wkhead"><b>This week</b><span class="small" id="wkTotal"></span></div><div class="bars" id="wkBars"></div></div>
+  <div class="stats"><div class="card"><b id="alerts">0</b>Alerts</div><div class="card"><b id="delayStat">1.5s</b>Alert delay</div></div>
+</section>
+
+
+<section class="page" id="planner">
+  <div class="pl-top"><button id="plBack">‹</button><h2>Study Planner</h2><button id="plReport"><svg class="ico"><use href="#i-report"/></svg> Report</button></div>
+  <div class="seg"><button id="vList" class="on"><svg class="ico"><use href="#i-list"/></svg> List</button><button id="vGrid"><svg class="ico"><use href="#i-grid"/></svg> Time grid</button></div>
+  <div class="pl-top" style="margin-top:12px"><button id="wkPrev">‹</button><span class="small" id="wkLabel" style="flex:1;text-align:center"></span><button id="wkNext">›</button></div>
+  <div class="wkrow" id="wkRow"></div>
+  <div class="card"><div class="wkhead"><b id="plDay">Today</b><span class="small" id="plCount"></span></div><div class="pbar"><i id="plBar" style="width:0%"></i></div></div>
+  <div id="plBody"></div>
+  <button class="big" id="plAdd">＋ Add study session</button>
+  <div class="card" id="sugCard" hidden><b><svg class="ico"><use href="#i-bulb"/></svg> Smart suggestions</b><div id="sugList"></div></div>
+  <div class="card" id="pendCard" hidden><b><svg class="ico"><use href="#i-hourglass"/></svg> Pending topics</b><div class="sub">Sessions you did not finish in the last 14 days.</div><div id="pendList"></div></div>
+  <p class="small" style="margin-top:14px">Your timetable is saved on this phone. Reminders come 10 minutes before a session.</p>
+</section>
+
+<section class="page planform" id="planform">
+  <div class="pl-top"><button id="pfBack">‹</button><h2 id="pfTitle">New session</h2></div>
+  <label class="fl">Subject<input type="text" id="pfSub" maxlength="40" placeholder="e.g. Maths"></label>
+  <label class="fl">Topic (optional)<input type="text" id="pfTopic" maxlength="60" placeholder="e.g. Quadratic equations"></label>
+  <div class="two"><label class="fl">Start<input type="time" id="pfStart" value="18:00"></label><label class="fl">End<input type="time" id="pfEnd" value="19:00"></label></div>
+  <div class="two"><label class="fl">Break after<select id="pfBrk"><option value="0">No break</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
+  <label class="fl">Priority<select id="pfPri"><option value="2">High</option><option value="1" selected>Medium</option><option value="0">Low</option></select></label></div>
+  <span class="fl">Repeat on</span><div class="chips" id="pfDays"></div>
+  <div class="sub" id="pfDaysHint">No day selected: this session is only for the chosen date.</div>
+  <span class="fl">Colour</span><div class="chips" id="pfCols"></div>
+  <label class="fl" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pfRemind" checked style="width:20px;height:20px"> Remind me 10 minutes before</label>
+  <div class="errtxt" id="pfErr"></div>
+  <button class="big" id="pfSave">Save</button>
+  <div id="pfExtra" hidden>
+    <label class="fl">Copy to another day<input type="date" id="pfCopy"></label>
+    <button class="ghost" id="pfDel" style="color:#ff8a8a"><svg class="ico"><use href="#i-trash"/></svg> Delete</button>
+  </div>
+</section>
+
+<section class="page" id="preport">
+  <div class="pl-top"><button id="prBack">‹</button><h2>Planner report</h2></div>
+  <div class="stats"><div class="card"><b id="prPct">0%</b>Completed (7 days)</div><div class="card"><b id="prDone">0 / 0</b>Sessions done</div></div>
+  <div class="card"><b>Planned vs studied</b><div id="prDays"></div></div>
+  <div class="card"><b>Subjects (done sessions)</b><div id="prSubs"></div></div>
+  <p class="small">"Studied" is the time counted by Study Mode. "Planned" is the total length of your sessions.</p>
+</section>
+
+<section class="page" id="stats">
+  <div class="crumbbar" style="margin-top:16px"><button class="ghost" id="statsBack" style="width:auto;padding:8px 16px;margin:0">‹ Back</button></div>
+  <div class="stats"><div class="card"><b id="stToday">0 min</b>Today</div><div class="card"><b id="stWeek">0 min</b>Last 7 days</div></div>
+  <div class="card">Daily study time<div class="bars" id="bars"></div><div class="sub" id="stAvg"></div></div>
+  <p class="small">Time counts only while Study Mode is on and your face is visible.</p>
+</section>
+
+<section class="page" id="books">
+  <div class="seg"><button data-m="english">English Medium</button><button data-m="hindi">Hindi Medium</button></div>
+  <div id="crumb"></div><div id="shelf"></div>
+  <p class="small">Textbooks © NCERT, downloaded from ncert.nic.in. Jaagro is not affiliated with NCERT.</p>
+</section>
+
+<section class="page" id="settings">
+  <div class="card">Alert message<input type="text" id="message" maxlength="120"></div>
+  <div class="card">Alert sound<div class="sounds"><button><svg class="ico"><use href="#i-bell"/></svg> Beep</button><button><svg class="ico"><use href="#i-zap"/></svg> Alert</button><button><svg class="ico"><use href="#i-siren"/></svg> Siren</button><button><svg class="ico"><use href="#i-music"/></svg> My ringtone</button><button><svg class="ico"><use href="#i-mute"/></svg> No sound</button></div>
+    <button class="ghost" id="pick">Choose my ringtone</button>
+    <div class="sub"><svg class="ico"><use href="#i-vibrate"/></svg> Vibration is always on, even with No sound.</div></div>
+  <div class="card">Alert after eyes closed for: <b id="delayVal"></b><input type="range" id="delay" min="0" max="100" step="1"><div class="sub">Choose from 0.8 seconds to 2 minutes.</div></div>
+  <div class="card">Show alert on screen<div class="sub" id="ovState"></div><button class="ghost" id="ovBtn">Allow display over other apps</button><div class="sub">When an alert rings while you use another app, a card with an "I am awake" button appears on top, so you can tap it and carry on.</div></div>
+  <button class="big" id="test">Test alert</button>
+</section>
+
+<section class="page" id="doubts">
+  <div class="card"><svg class="ico"><use href="#i-bulb"/></svg> <b>Doubt Solver</b><div class="sub">Ask any study question, type it or attach a photo. Answers can be wrong, so check important things in your book. Do not share personal details.</div></div>
+  <div id="chat"></div>
+  <div id="attached" hidden></div>
+  <div class="askrow"><button id="attach" aria-label="Attach photo"><svg class="ico"><use href="#i-camera"/></svg></button><textarea id="doubt" rows="2" maxlength="1500" placeholder="Write your doubt here..."></textarea><button id="ask">Send</button></div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <button class="ghost" id="newChat">New chat</button>
+</section>
+
+<section class="page" id="profile">
+  <div class="card" style="text-align:center"><div id="bigAvatar"></div><h2 id="who"></h2><div id="mail"></div><div class="streak" id="profPlan" style="display:inline-block;margin-top:10px;color:#fff;background:linear-gradient(100deg,#1668ff,#e23bd0)">Free plan</div></div>
+  <div class="card">Name<input type="text" id="pname" maxlength="40">Class / Course<input type="text" id="pklass" maxlength="40"><button class="ghost" id="saveProfile">Save profile</button></div>
+  <div class="card"><b><svg class="ico"><use href="#i-inbox"/></svg> Messages</b><div id="inbox"></div></div>
+  <button class="ghost" data-page="privacy">Privacy Policy</button><button class="ghost" data-page="terms">Terms and Conditions</button>
+  <button class="ghost" id="logout">Log out</button><button class="ghost" id="remove">Delete my account</button>
+</section>
+
+<div id="gate">
+  <img src="logo.png" alt="Jaagro"><h1 id="gateTitle">Create account</h1>
+  <p id="agreeRow">I agree to the <a href="#" data-page="terms">Terms</a> and <a href="#" data-page="privacy">Privacy Policy</a>, including that the app owner can see my name, email, class and photo. If I am under 18, my parent has agreed.</p>
+  <button type="button" class="big" id="google" style="background:#fff;color:#1f1f1f">Continue with Google</button>
+  
+  <p style="margin-top:14px;color:#9aa0c3">or use email</p>
+  <form id="form">
+    <input type="text" id="sname" placeholder="Full name" maxlength="40">
+    <input type="text" id="sklass" placeholder="Class / Course" maxlength="40">
+    <input type="email" id="semail" placeholder="Email" required>
+    <input type="password" id="spass" placeholder="Password (min 6 characters)" minlength="6" required>
+    <button class="big" id="go">Sign up</button>
+  </form>
+  <div id="error" role="alert"></div>
+  <button class="link" id="swap">Already have an account? Log in</button>
+  <button class="link" id="forgot">Forgot password?</button>
+</div>
+
+<section class="page" id="premium">
+  <div class="card" style="text-align:center"><div class="bigico"><svg class="ico"><use href="#i-crown"/></svg></div><h2>Jaagro Premium</h2>Study Mode drowsiness alerts and Doubt Solver<div id="planState"></div></div>
+  <button class="big" id="trial" hidden>Start 12-hour free trial</button>
+  <div id="offer" class="card" hidden></div>
+  <button class="plan sel" data-plan="half"><span class="tag">BEST VALUE</span>6 Months<b id="priceHalf">₹99</b></button>
+  <button class="plan" data-plan="month">1 Month<b id="priceMonth">₹19</b></button>
+  <div class="row2"><input type="text" id="code" placeholder="Referral code" maxlength="20"><button id="apply">Apply</button></div>
+  <button class="big" id="pay">Pay</button>
+  <button class="ghost" id="restore">Restore my subscription</button>
+  <button class="ghost" id="verifyMail" hidden>Send verification email</button>
+  <div id="payNote" role="status"></div>
+  <p class="small">One-time payment for the chosen period. No automatic renewal.</p>
+</section>
+
+<button id="fab" aria-label="Doubt Solver"><svg class="ico"><use href="#i-bulb"/></svg></button>
+<nav><button class="on" data-p="home"><svg class="ico"><use href="#i-home"/></svg>Home</button><button data-p="books"><svg class="ico"><use href="#i-books"/></svg>Books</button><button data-p="settings"><svg class="ico"><use href="#i-bell"/></svg>Alerts</button></nav>
+<div id="alarm"><img src="logo.png" alt=""><div id="alarmText"></div><button class="big" id="awake">I am awake</button></div>
+
+<script src="config.js"></script>
+<script src="fire.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const read = () => JSON.parse(Android.getState());
+const sounds = [...document.querySelectorAll(".sounds button")];
+const first = read();
+$("message").value = first.message;
+// Delay is saved in tenths of a second: 8 (0.8 s) to 1200 (2 min). The slider is not linear, so short delays are easy to set.
+const MIN = 8, MAX = 1200;
+const toTenths = p => { const v = MIN * Math.pow(MAX / MIN, p / 100); return Math.round(v < 100 ? v : v < 600 ? v / 10 : v / 50) * (v < 100 ? 1 : v < 600 ? 10 : 50); };
+const toSlider = v => Math.round(Math.log(Math.min(MAX, Math.max(MIN, v)) / MIN) / Math.log(MAX / MIN) * 100);
+function fmtDelay(v) {
+  const sec = v / 10;
+  if (sec < 60) return (sec < 10 ? sec.toFixed(1) : String(Math.round(sec))) + " s";
+  const m = Math.floor(sec / 60), r = Math.round(sec % 60);
+  return m + " min" + (r ? " " + r + " s" : "");
+}
+$("delay").value = toSlider(first.delay);
+function showDelay(v) { $("delayVal").textContent = $("delayStat").textContent = fmtDelay(v); }
+showDelay(Math.min(MAX, Math.max(MIN, first.delay)));
+$("delay").oninput = () => { const v = Math.min(MAX, Math.max(MIN, toTenths(+$("delay").value))); showDelay(v); Android.setDelay(v); };
+$("message").oninput = () => Android.setMessage($("message").value);
+sounds.forEach((b, i) => b.onclick = () => {
+  if (i === 3 && !read().hasTone) return Android.pickTone();
+  Android.setSound(i); setTimeout(refresh, 50);
+});
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button, .page").forEach(e => e.classList.remove("on"));
+  b.classList.add("on"); $(b.dataset.p).classList.add("on"); scrollTo(0, 0);
+});
+$("study").onclick = () => Android.toggle();
+$("pick").onclick = () => Android.pickTone();
+$("test").onclick = () => Android.test();
+$("awake").onclick = () => Android.awake();
+let chat = [], photo = "", busy = false;
+function bubble(kind, text, img) {
+  const b = el("div", "bubble " + kind);
+  if (img) { const i = document.createElement("img"); i.src = img; b.append(i); }
+  b.append(text); $("chat").append(b); b.scrollIntoView({ block: "end", behavior: "smooth" }); return b;
+}
+function resize(file) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.8));
+    };
+    im.onerror = () => no(new Error("Could not read this photo")); im.src = url;
+  });
+}
+$("attach").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; $("file").value = ""; if (!f) return;
+  try { photo = await resize(f); $("attached").hidden = false; $("attached").innerHTML = ico("camera") + " Photo attached (tap to remove)"; }
+  catch (e) { photo = ""; $("attached").hidden = false; $("attached").textContent = e.message; }
+};
+$("attached").onclick = () => { photo = ""; $("attached").hidden = true; };
+$("newChat").onclick = () => { chat = []; photo = ""; $("chat").replaceChildren(); $("attached").hidden = true; };
+$("ask").onclick = async () => {
+  const q = $("doubt").value.trim(); if ((!q && !photo) || busy) return;
+  busy = true; $("ask").disabled = true;
+  const img = photo, text = q || "Please solve the question in this photo.";
+  $("doubt").value = ""; photo = ""; $("attached").hidden = true;
+  bubble("me", text, img); chat.push({ role: "user", content: text });
+  const wait = bubble("ai", "Thinking...");
+  try {
+    const j = await server("/ask", { messages: chat.slice(-6), image: img || undefined });
+    wait.textContent = j.answer; chat.push({ role: "assistant", content: j.answer });
+  } catch (e) { wait.textContent = e.message === "VERIFY_EMAIL" ? "Please verify your email first." : e.message === "PREMIUM_REQUIRED" ? "Doubt Solver is for Premium members." : e.message; chat.pop(); }
+  busy = false; $("ask").disabled = false;
+};
+function refresh() {
+  const s = read();
+  document.body.classList.toggle("live", s.on);
+  $("chip").textContent = s.on ? "● ON" : "OFF";
+  $("study").textContent = s.on ? "Study Mode OFF" : "Study Mode ON";
+  $("status").innerHTML = s.on ? (/closing/i.test(s.status) ? `<span class="warn-ico">${ico("alert")}</span> Your eyes are closing` : /awake/i.test(s.status) ? `<span class="ok-ico">${ico("check")}</span> You are awake` : esc(String(s.status).replace(/[^\x20-\x7E]/g, "").trim())) : "Study Mode is OFF";
+  const t = s.seconds, two = n => String(n).padStart(2, "0");
+  $("clock").textContent = (t >= 3600 ? Math.floor(t / 3600) + ":" : "") + two(Math.floor(t / 60) % 60) + ":" + two(t % 60);
+  $("alerts").textContent = s.alerts;
+  sounds.forEach((b, i) => b.classList.toggle("sel", i === s.sound));
+  $("alarm").classList.toggle("on", s.ringing);
+  $("alarmText").textContent = $("message").value;
+}
+refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 500);
+
+// Study time
+const hm = sec => { const m = Math.round(sec / 60); return m < 1 ? (sec > 0 ? "<1 min" : "0 min") : m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+function drawStats() {
+  let days; try { days = JSON.parse(Android.getStats()).days.slice(-7); } catch { return; }
+  const max = Math.max(60, ...days.map(d => d.s)), total = days.reduce((a, d) => a + d.s, 0);
+  $("stToday").textContent = hm(days[6].s); $("stWeek").textContent = hm(total);
+  $("stAvg").textContent = "Daily average: " + hm(total / 7);
+  $("bars").replaceChildren(...days.map(d => {
+    const col = document.createElement("div"), bar = document.createElement("i");
+    bar.style.height = Math.max(2, Math.round(d.s / max * 100)) + "px";
+    col.append(el("span", "", d.s >= 60 ? hm(d.s).replace(" min", "m").replace(" h ", "h ") : ""), bar, el("span", "", new Date(d.d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" })));
+    return col;
+  }));
+}
+$("statsBtn").onclick = () => { page("stats"); drawStats(); };
+// Home: streak, daily goal and this week
+const GOALS = [30, 60, 90, 120, 180, 240];
+const goalMin = () => { const g = +store("jaagro-goal"); return GOALS.includes(g) ? g : 120; };
+function drawHome() {
+  let days; try { days = JSON.parse(Android.getStats()).days; } catch { return; }
+  const today = days[days.length - 1].s, goal = goalMin() * 60, pct = Math.min(100, Math.round(today / goal * 100));
+  $("gring").style.setProperty("--p", pct + "%"); $("gpct").textContent = pct + "%";
+  $("gtext").textContent = `${hm(today)} of ${hm(goal)} done`;
+  $("ghint").innerHTML = pct >= 100 ? ico("party") + " Goal completed!" : esc(`${hm(goal - today)} to go, keep going!`);
+  let n = 0, k = days.length - 1;
+  if (days[k].s < 300) k--; // today may not have started yet
+  for (; k >= 0 && days[k].s >= 300; k--) n++;
+  $("streak").innerHTML = `${ico("flame")} ${n} day${n === 1 ? "" : "s"}`;
+  const week = days.slice(-7), max = Math.max(60, ...week.map(d => d.s));
+  $("wkTotal").textContent = hm(week.reduce((a, d) => a + d.s, 0));
+  $("wkBars").replaceChildren(...week.map(d => {
+    const col = document.createElement("div"), bar = document.createElement("i");
+    bar.style.height = Math.max(3, Math.round(d.s / max * 60)) + "px";
+    col.append(bar, el("span", "", new Date(d.d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "narrow" })));
+    return col;
+  }));
+  const h = new Date().getHours();
+  $("hello").textContent = (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + "";
+}
+$("goalCard").onclick = () => {
+  const box = $("goalPick"); box.hidden = !box.hidden;
+  box.replaceChildren(...GOALS.map(m => el("button", m === goalMin() ? "sel" : "", m < 60 ? m + " min" : m / 60 + " h", () => { store("jaagro-goal", m); box.hidden = true; drawHome(); })));
+};
+$("homeAvatar").onclick = () => $("avatar").click();
+$("doubtTile").onclick = () => $("fab").click();
+new MutationObserver(() => { document.body.classList.toggle("onhome", $("home").classList.contains("on")); if ($("home").classList.contains("on")) drawHome(); })
+  .observe($("home"), { attributes: true, attributeFilter: ["class"] });
+document.body.classList.add("onhome");
+setTimeout(() => { drawHome(); setInterval(() => { if (!document.hidden && $("home").classList.contains("on")) drawHome(); }, 3000); }, 0);
+$("statsBack").onclick = () => document.querySelector('nav [data-p="home"]').click();
+setInterval(() => { if (!document.hidden && $("stats").classList.contains("on")) drawStats(); }, 3000);
+
+// "Display over other apps" permission status
+function drawOverlay() {
+  let ok = false; try { ok = Android.overlayAllowed(); } catch { $("ovState").textContent = ""; $("ovBtn").hidden = true; return; }
+  $("ovState").innerHTML = ok ? `<span class="ok-ico">${ico("check")}</span> On: alerts appear over other apps.` : `<span class="warn-ico">${ico("alert")}</span> Off: alerts show only in the notification bar.`;
+  $("ovBtn").hidden = ok;
+}
+$("ovBtn").onclick = () => { try { Android.askOverlay(); } catch {} };
+setTimeout(drawOverlay, 300);
+
+// Books
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let books = store("jaagro-books") || [], medium = store("jaagro-medium") || "english", klass = 0, subject = "", folder = "", waiting = null;
+const icons = { math: "math", science: "science", physics: "atom", chemistry: "science", biology: "leaf", social: "globe", history: "landmark", geography: "map", english: "book", hindi: "pen", sanskrit: "pen", account: "chart", business: "briefcase", econom: "report", politic: "scale", computer: "laptop" };
+const icon = n => Object.entries(icons).find(([k]) => n.toLowerCase().includes(k))?.[1] || "book";
+function ico(n) { return `<svg class="ico"><use href="#i-${n}"/></svg>`; }
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function boldNode(n) { const b = document.createElement("b"); b.append(n); return b; }
+function withIco(n, text) { const s = document.createElement("span"); s.innerHTML = ico(n) + " " + esc(text); return s; }
+function el(tag, cls, text, fn) { const e = document.createElement(tag); e.className = cls || ""; e.textContent = text || ""; if (fn) e.onclick = fn; return e; }
+// Study planner (saved on this phone)
+const PL = (() => { const d = store("jaagro-plan") || {}; return { sessions: d.sessions || [], done: d.done || {}, dismiss: d.dismiss || {}, resolved: d.resolved || {}, snooze: d.snooze || {} }; })();
+const plSave = () => { store("jaagro-plan", PL); syncReminders(); };
+const pad2 = n => String(n).padStart(2, "0");
+const ds = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const pd = x => new Date(x + "T00:00:00");
+const addDays = (x, n) => { const d = pd(x); d.setDate(d.getDate() + n); return ds(d); };
+const dIdx = x => (pd(x).getDay() + 6) % 7;
+const weekStart = x => addDays(x, -dIdx(x));
+const mm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const hhmm = m => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+const t12 = t => { const h = +t.slice(0, 2); return `${h % 12 || 12}:${t.slice(3)} ${h < 12 ? "AM" : "PM"}`; };
+const DN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], COLS = ["#22b8ff", "#a855f7", "#22c55e", "#f59e0b", "#ef4444", "#ec4899"], PRI = ["Low", "Medium", "High"];
+let pdate = ds(new Date()), pview = "list", editing = null;
+const todayStr = () => ds(new Date());
+const occ = x => PL.sessions.filter(s => s.date ? s.date === x : s.days.includes(dIdx(x)) && (!s.created || x >= s.created)).sort((a, b) => mm(a.start) - mm(b.start));
+const isDone = (s, x) => !!PL.done[s.id + "|" + x];
+const dur = s => mm(s.end) - mm(s.start);
+function findSlot(x, minutes) {
+  const list = occ(x);
+  for (let t = 360; t + minutes <= 1320; t += 30) if (!list.some(s => t < mm(s.end) + (+s.brk || 0) && t + minutes > mm(s.start))) return hhmm(t);
+  return null;
+}
+const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+function sessEl(s, x) {
+  const b = el("div", "sess" + (isDone(s, x) ? " done" : "")); b.style.setProperty("--c", s.color);
+  const tick = el("button", "tick", isDone(s, x) ? "✓" : "", e => { e.stopPropagation(); PL.done[s.id + "|" + x] = !isDone(s, x) || undefined; if (!PL.done[s.id + "|" + x]) delete PL.done[s.id + "|" + x]; plSave(); drawPlanner(); });
+  const mid = el("div", "mid"); mid.append(el("div", "nm", s.subject + (s.topic ? " · " + s.topic : "")), el("div", "tm", `${t12(s.start)} – ${t12(s.end)}  (${hm(dur(s) * 60)})` + (+s.brk ? ` · ${s.brk} min break` : "") + (s.date ? "" : " · repeats")));
+  b.append(tick, mid, el("span", "pri", PRI[s.pri]));
+  b.onclick = () => openForm(s.id);
+  return b;
+}
+function drawGrid(list, x) {
+  const H0 = Math.max(0, Math.floor(Math.min(...list.map(s => mm(s.start))) / 60) - 1), H1 = Math.min(24, Math.max(H0 + 6, Math.ceil(Math.max(...list.map(s => mm(s.end))) / 60) + 1)), px = 44, box = el("div", "tgrid"); box.style.height = (H1 - H0) * px + "px";
+  for (let h = H0; h <= H1; h++) { const r = el("div", "hr"); r.style.top = (h - H0) * px + "px"; r.append(el("span", "", t12(pad2(h % 24) + ":00").replace(":00", ""))); box.append(r); }
+  list.forEach(s => {
+    const a = Math.max(H0 * 60, mm(s.start)), z = Math.min(H1 * 60, mm(s.end));
+    if (z <= a) return;
+    const b = el("button", "blk" + (isDone(s, x) ? " done" : ""), s.subject + (s.topic ? " · " + s.topic : "")); b.style.setProperty("--c", s.color);
+    b.style.top = (a - H0 * 60) / 60 * px + "px"; b.style.height = Math.max(22, (z - a) / 60 * px - 2) + "px";
+    b.onclick = () => openForm(s.id); box.append(b);
+  });
+  return box;
+}
+function suggestions(x) {
+  const out = [], list = occ(x), ws = weekStart(x);
+  // 1. long study without a break
+  let chain = [], run = 0;
+  const flush = () => { if (chain.length > 1 && run >= 240 && chain.every(s => !+s.brk)) { const m = chain[Math.floor(chain.length / 2)]; out.push({ k: "brk|" + x, text: `You have ${hm(run * 60)} of study in a row on this day. Add a 15 minute break after "${m.subject}"?`, ok: () => { m.brk = 15; } }); } chain = []; run = 0; };
+  list.forEach((s, i) => { if (chain.length && mm(s.start) - mm(chain[chain.length - 1].end) > 10) flush(); chain.push(s); run += dur(s); });
+  flush();
+  // 2. subjects with little time this week
+  const per = {};
+  for (let i = 0; i < 7; i++) occ(addDays(ws, i)).forEach(s => { per[s.subject] = (per[s.subject] || 0) + dur(s); });
+  Object.keys(per).forEach(sub => { if (per[sub] < 120) out.push({ k: "low|" + sub + "|" + ws, text: `${sub} has only ${hm(per[sub] * 60)} planned this week. Add a 1 hour session?`, ok: () => { for (let i = 0; i < 7; i++) { const d = addDays(ws, i); if (d < todayStr()) continue; const t = findSlot(d, 60); if (t) { PL.sessions.push({ id: newId(), subject: sub, topic: "", start: t, end: hhmm(mm(t) + 60), brk: 0, pri: 1, days: [], date: d, color: COLS[0], remind: true }); return; } } } }); });
+  // 3. no Sunday session
+  if (PL.sessions.length && !occ(addDays(ws, 6)).length) out.push({ k: "sun|" + ws, text: "Nothing is planned for Sunday. Add a 1 hour revision session?", ok: () => { const d = addDays(ws, 6); PL.sessions.push({ id: newId(), subject: "Revision", topic: "", start: "10:00", end: "11:00", brk: 0, pri: 1, days: [], date: d, color: COLS[2], remind: true }); } });
+  return out.filter(o => !PL.dismiss[o.k]);
+}
+function pending() {
+  const out = [], t = todayStr();
+  for (let i = 1; i <= 14; i++) {
+    const x = addDays(t, -i);
+    occ(x).forEach(s => { const k = s.id + "|" + x; if (!PL.done[k] && !PL.resolved[k] && PL.snooze[k] !== t) out.push({ s, x, k }); });
+  }
+  return out.slice(0, 8);
+}
+function drawPlanner() {
+  const t = todayStr(), ws = weekStart(pdate);
+  $("wkLabel").textContent = `${pd(ws).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${pd(addDays(ws, 6)).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
+  $("wkRow").replaceChildren(...DN.map((n, i) => { const x = addDays(ws, i), b = el("button", (x === pdate ? "sel " : "") + (x === t ? "today" : ""), "", () => { pdate = x; drawPlanner(); }); b.append(n[0] + n.slice(1, 3).toLowerCase(), el("b", "", String(pd(x).getDate()))); return b; }));
+  const list = occ(pdate), done = list.filter(s => isDone(s, pdate)).length;
+  $("plDay").textContent = pdate === t ? "Today" : pd(pdate).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+  $("plCount").textContent = list.length ? `${done} of ${list.length} done` : "";
+  $("plBar").style.width = list.length ? Math.round(done / list.length * 100) + "%" : "0%";
+  $("vList").classList.toggle("on", pview === "list"); $("vGrid").classList.toggle("on", pview === "grid");
+  const body = $("plBody");
+  if (!list.length) body.replaceChildren(el("p", "small", "No sessions on this day. Tap the button below to plan one."));
+  else if (pview === "grid") body.replaceChildren(drawGrid(list, pdate));
+  else body.replaceChildren(...list.map(s => sessEl(s, pdate)));
+  const sg = suggestions(pdate);
+  $("sugCard").hidden = !sg.length;
+  $("sugList").replaceChildren(...sg.map(o => { const d = el("div", "sug"), a = el("div", "acts"); d.append(el("p", "", o.text)); a.append(el("button", "ok", "Yes, do it", () => { o.ok(); plSave(); drawPlanner(); }), el("button", "", "No thanks", () => { PL.dismiss[o.k] = true; plSave(); drawPlanner(); })); d.append(a); return d; }));
+  const pe = pending();
+  $("pendCard").hidden = !pe.length;
+  $("pendList").replaceChildren(...pe.map(o => { const d = el("div", "sug"), a = el("div", "acts"); d.append(el("p", "", `${o.s.subject}${o.s.topic ? " · " + o.s.topic : ""} (${pd(o.x).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })})`));
+    a.append(el("button", "ok", "Add to timetable", () => { const day = todayStr(), tm = findSlot(day, dur(o.s)) || "20:00"; PL.sessions.push({ ...o.s, id: newId(), date: day, days: [], start: tm, end: hhmm(mm(tm) + dur(o.s)) }); PL.resolved[o.k] = true; plSave(); drawPlanner(); }), el("button", "", "Later", () => { PL.snooze[o.k] = todayStr(); plSave(); drawPlanner(); }), el("button", "", "Skip", () => { PL.resolved[o.k] = true; plSave(); drawPlanner(); }));
+    d.append(a); return d; }));
+}
+function openForm(id) {
+  editing = id ? PL.sessions.find(s => s.id === id) : null;
+  const s = editing || { subject: "", topic: "", start: "18:00", end: "19:00", brk: 0, pri: 1, days: [dIdx(pdate)], color: COLS[0], remind: true };
+  $("pfTitle").textContent = editing ? "Edit session" : "New session";
+  $("pfSub").value = s.subject; $("pfTopic").value = s.topic; $("pfStart").value = s.start; $("pfEnd").value = s.end;
+  $("pfBrk").value = String(s.brk || 0); $("pfPri").value = String(s.pri); $("pfRemind").checked = !!s.remind; $("pfErr").textContent = "";
+  form.days = new Set(s.date ? [] : s.days); form.date = s.date || (editing ? "" : ""); form.color = s.color; form.base = s.date || pdate;
+  drawFormChips();
+  $("pfExtra").hidden = !editing; $("pfCopy").value = ""; $("pfDel").innerHTML = ico("trash") + " Delete"; $("pfDel").dataset.sure = "";
+  page("planform");
+}
+const form = { days: new Set(), color: COLS[0], date: "", base: "" };
+function drawFormChips() {
+  $("pfDays").replaceChildren(...DN.map((n, i) => el("button", form.days.has(i) ? "sel" : "", n, () => { form.days.has(i) ? form.days.delete(i) : form.days.add(i); drawFormChips(); })));
+  $("pfDaysHint").textContent = form.days.size ? "Repeats every week on the selected days." : `No day selected: only for ${pd(form.base).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}.`;
+  $("pfCols").replaceChildren(...COLS.map(c => { const b = el("button", "col" + (c === form.color ? " sel" : ""), "", () => { form.color = c; drawFormChips(); }); b.style.setProperty("--c", c); b.setAttribute("aria-label", "Colour"); return b; }));
+}
+$("pfSave").onclick = () => {
+  const subject = $("pfSub").value.trim(), start = $("pfStart").value, end = $("pfEnd").value;
+  if (!subject) return $("pfErr").textContent = "Please enter a subject.";
+  if (!start || !end || mm(end) <= mm(start)) return $("pfErr").textContent = "End time must be after start time.";
+  const data = { subject, topic: $("pfTopic").value.trim(), start, end, brk: +$("pfBrk").value, pri: +$("pfPri").value, color: form.color, remind: $("pfRemind").checked };
+  if (form.days.size) { data.days = [...form.days].sort(); data.date = undefined; } else { data.days = []; data.date = form.base; }
+  if (editing) { Object.assign(editing, data); if (!data.date) delete editing.date; } else { const n = { id: newId(), created: todayStr(), ...data }; if (!n.date) delete n.date; PL.sessions.push(n); }
+  plSave(); history.length; page("planner"); drawPlanner();
+};
+$("pfCopy").onchange = () => {
+  const x = $("pfCopy").value; if (!x || !editing) return;
+  PL.sessions.push({ ...editing, id: newId(), days: [], date: x }); plSave(); pdate = x; page("planner"); drawPlanner();
+};
+$("pfDel").onclick = () => {
+  if ($("pfDel").dataset.sure !== "1") { $("pfDel").dataset.sure = "1"; $("pfDel").textContent = "Tap again to delete"; return; }
+  PL.sessions = PL.sessions.filter(s => s !== editing); plSave(); page("planner"); drawPlanner();
+};
+$("pfBack").onclick = () => { page("planner"); drawPlanner(); };
+$("plAdd").onclick = () => openForm();
+$("plBack").onclick = () => document.querySelector('nav [data-p="home"]').click();
+$("planTile").onclick = () => { pdate = todayStr(); page("planner"); drawPlanner(); };
+$("vList").onclick = () => { pview = "list"; drawPlanner(); };
+$("vGrid").onclick = () => { pview = "grid"; drawPlanner(); };
+$("wkPrev").onclick = () => { pdate = addDays(pdate, -7); drawPlanner(); };
+$("wkNext").onclick = () => { pdate = addDays(pdate, 7); drawPlanner(); };
+$("plReport").onclick = () => { page("preport"); drawReport(); };
+$("prBack").onclick = () => { page("planner"); drawPlanner(); };
+function drawReport() {
+  let stat = {}; try { JSON.parse(Android.getStats()).days.forEach(d => stat[d.d] = d.s); } catch {}
+  const t = todayStr(), days = []; for (let i = 6; i >= 0; i--) days.push(addDays(t, -i));
+  let total = 0, done = 0; const subs = {};
+  const rows = days.map(x => {
+    const list = occ(x), planned = list.reduce((a, s) => a + dur(s) * 60, 0), got = stat[x] || 0;
+    list.forEach(s => { total++; if (isDone(s, x)) { done++; subs[s.subject] = (subs[s.subject] || 0) + dur(s) * 60; } });
+    const r = el("div", "prow"), l = el("div", "l"), bar = el("div", "pbar"), i = el("i"); i.style.width = planned ? Math.min(100, Math.round(got / planned * 100)) + "%" : (got ? "100%" : "0%");
+    l.append(el("span", "", pd(x).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })), el("span", "", `Planned ${hm(planned)} · Studied ${hm(got)}`)); bar.append(i); r.append(l, bar); return r;
+  });
+  $("prDays").replaceChildren(...rows);
+  $("prPct").textContent = (total ? Math.round(done / total * 100) : 0) + "%"; $("prDone").textContent = `${done} / ${total}`;
+  const sk = Object.keys(subs).sort((a, b) => subs[b] - subs[a]), mx = Math.max(1, ...sk.map(k => subs[k]));
+  $("prSubs").replaceChildren(...(sk.length ? sk.map(k => { const r = el("div", "prow"), l = el("div", "l"), bar = el("div", "pbar"), i = el("i"); i.style.width = Math.round(subs[k] / mx * 100) + "%"; l.append(el("span", "", k), el("span", "", hm(subs[k]))); bar.append(i); r.append(l, bar); return r; }) : [el("p", "small", "Mark sessions as done to see subject-wise time.")]));
+}
+// Reminders: a notification 10 minutes before each upcoming session (next 8 days)
+function syncReminders() {
+  if (typeof Android === "undefined" || !Android.setReminders) return;
+  try {
+    const now = Date.now(), list = [];
+    if (!premium()) { Android.setReminders("[]"); return; }
+    for (let i = 0; i < 8; i++) {
+      const x = addDays(todayStr(), i);
+      occ(x).forEach(s => { if (!s.remind || isDone(s, x)) return; const at = new Date(x + "T" + s.start + ":00").getTime() - 600000; if (at > now) list.push({ t: at, title: "Study time in 10 minutes", text: s.subject + (s.topic ? " · " + s.topic : "") }); });
+    }
+    list.sort((a, b) => a.t - b.t);
+    Android.setReminders(JSON.stringify(list.slice(0, 60)));
+  } catch {}
+}
+function drawPlanCount() { if (!premium()) { $("planCount").innerHTML = ico("crown") + " Premium"; return; } const x = todayStr(), l = occ(x); $("planCount").textContent = l.length ? `${l.filter(s => !isDone(s, x)).length} left today` : ""; }
+setInterval(() => { if (!document.hidden && $("planner").classList.contains("on")) drawPlanner(); }, 60000);
+setTimeout(() => { syncReminders(); drawPlanCount(); }, 500);
+new MutationObserver(drawPlanCount).observe($("home"), { attributes: true, attributeFilter: ["class"] });
+
+function tile(symbol, text, fn) { const b = el("button", "tile", "", fn); const big = el("b"); big.innerHTML = ico(symbol); b.append(big, text); return b; }
+function bookCard(b, box) {
+  const card = el("div", "card book"), row = el("div", "row");
+  card.dataset.id = b.id;
+  row.append(el("button", "ghost open", "Open", () => {
+    if (JSON.parse(Android.bookStatus(JSON.stringify([b.id])))[b.id] === "ready") return Android.openBook(b.id, b.title);
+    waiting = b; Android.downloadBook(b.id, b.url); states();
+  }), el("button", "ghost get", "⬇ Download", () => {
+    const ready = JSON.parse(Android.bookStatus(JSON.stringify([b.id])))[b.id] === "ready";
+    ready ? Android.deleteBook(b.id) : Android.downloadBook(b.id, b.url); states();
+  }));
+  card.append(boldNode(withIco("book", b.chapter ? `Chapter ${b.chapter}` : b.title)), ...(b.chapter && b.title && b.title !== "Chapter " + b.chapter ? [el("div", "sub", b.title)] : []), el("div", "state"), row); box.append(card);
+}
+function shelf() {
+  const box = el("div", "grid"), mine = books.filter(b => !b.folder && b.medium === medium && +b.klass === klass);
+  const folders = [...new Set(books.filter(b => b.folder).map(b => b.folder))].sort((a, b) => a.localeCompare(b));
+  const back = el("button", "", "‹ Back", () => { folder ? folder = "" : subject ? subject = "" : klass = 0; shelf(); });
+  $("crumb").replaceChildren(...(klass || folder ? [back] : []), folder ? withIco("folder", folder) : !klass ? "Choose your class" : subject ? `Class ${klass} › ${subject}` : `Class ${klass}: choose subject`);
+  document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === medium));
+  if (folder) {
+    box.className = "";
+    for (const b of books.filter(b => b.folder === folder && !b.placeholder && b.url).sort((x, y) => x.title.localeCompare(y.title, undefined, { numeric: true }))) bookCard(b, box);
+  } else if (!klass) {
+    for (let c = 6; c <= 12; c++) box.append(tile("folder", "Class " + c, () => { klass = c; shelf(); }));
+    for (const n of folders) box.append(tile("folder", n, () => { folder = n; shelf(); }));
+  } else if (!subject) for (const n of [...new Set(mine.map(b => b.subject))].sort()) box.append(tile(icon(n), n, () => { subject = n; shelf(); }));
+  else {
+    box.className = "";
+    for (const b of mine.filter(b => b.subject === subject).sort((x, y) => (x.chapter ? +x.chapter : 1e6) - (y.chapter ? +y.chapter : 1e6) || x.title.localeCompare(y.title, undefined, { numeric: true }))) bookCard(b, box);
+  }
+  $("shelf").replaceChildren(box);
+  if ((klass || folder) && !box.children.length) $("shelf").replaceChildren(el("div", "card", "No books added yet. Check your internet or try again later."));
+  states();
+}
+function states() {
+  const cards = [...document.querySelectorAll(".book")];
+  if (!cards.length && !waiting) return;
+  const ids = cards.map(c => c.dataset.id); if (waiting) ids.push(waiting.id);
+  const s = JSON.parse(Android.bookStatus(JSON.stringify(ids)));
+  for (const c of cards) {
+    const v = s[c.dataset.id], loading = v.startsWith("loading");
+    c.querySelector(".state").innerHTML = v === "ready" ? `<span class="ok-ico">${ico("check")}</span> Available offline` : loading ? esc(`Downloading ${v.split(" ")[1]}%`) : v.startsWith("error") ? esc("Download failed: " + (v.slice(6) || "check internet") + ". Try again.") : "";
+    c.querySelector(".get").innerHTML = v === "ready" ? ico("trash") + " Remove" : ico("download") + " Download";
+    c.querySelector(".get").disabled = c.querySelector(".open").disabled = loading;
+  }
+  if (waiting && !s[waiting.id].startsWith("loading")) {
+    if (s[waiting.id] === "ready" && $("books").classList.contains("on")) Android.openBook(waiting.id, waiting.title);
+    waiting = null;
+  }
+}
+setInterval(() => { if (!document.hidden) states(); }, 900);
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { medium = b.dataset.m; store("jaagro-medium", medium); subject = ""; shelf(); });
+function myClass() { const n = +(String(profile?.klass || "").match(/\d+/)?.[0] || 0); return n >= 6 && n <= 12 ? n : 0; }
+document.querySelector('nav [data-p="books"]').addEventListener("click", () => { klass = myClass(); subject = ""; folder = ""; shelf(); });
+$("fab").onclick = () => {
+  document.querySelectorAll("nav button, .page").forEach(e => e.classList.remove("on"));
+  $("doubts").classList.add("on"); scrollTo(0, 0);
+};
+
+// Premium
+let plan = "half", info = store("jaagro-premium") || {}, applied = "";
+const mine = () => Fire.session && info.uid === Fire.session.uid ? info : {};
+const premium = () => Date.parse(mine().until) > Date.now();
+function page(id) {
+  if (["planner", "planform", "preport"].includes(id) && !premium()) id = "premium";
+  document.querySelectorAll("nav button, .page").forEach(e => e.classList.remove("on"));
+  $(id).classList.add("on"); $("fab").hidden = ["premium", "doubts", "planner", "planform", "preport"].includes(id); scrollTo(0, 0);
+  if (id === "premium") refreshPremium().catch(() => {});
+}
+function drawPremium() {
+  const i = mine(), on = premium(), prices = i.quote?.prices || i.prices || { month: 19, half: 99 };
+  const till = on ? new Date(i.until).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
+  $("profPlan").innerHTML = on ? `${ico("crown")} ${i.plan === "trial" ? "Trial" : "Premium"} till ${esc(till)}` : "Free plan";
+  drawPlanCount();
+  $("planChip").innerHTML = on ? `${ico("crown")} ${i.plan === "trial" ? "Trial" : "Premium"} till ${esc(till)}` : ico("crown") + " Get Premium";
+  $("planState").textContent = on ? `Active till ${till}` : "";
+  $("trial").hidden = on || i.trialUsed !== false;
+  $("offer").hidden = !i.offer; $("offer").innerHTML = i.offer ? `${ico("party")} ${esc(i.offer.name)}: ${esc(i.offer.percent)}% off` : "";
+  $("priceHalf").textContent = "₹" + prices.half; $("priceMonth").textContent = "₹" + prices.month;
+  $("pay").textContent = `${on ? "Extend" : "Pay"} ₹${prices[plan]}`;
+  document.querySelectorAll(".plan").forEach(b => b.classList.toggle("sel", b.dataset.plan === plan));
+}
+async function server(route, body = {}) {
+  const url = store("jaagro-pay");
+  if (!url) throw new Error("Premium is not set up yet. Please try later.");
+  const r = await fetch(url + route, { method: "POST", headers: { Authorization: "Bearer " + await Fire.idToken(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+function keepInfo(j) { info = { ...j, uid: Fire.session.uid }; store("jaagro-premium", info); drawPremium(); }
+async function guard(fn) {
+  $("payNote").textContent = "Please wait...";
+  try { $("payNote").textContent = ""; await fn(); }
+  catch (e) {
+    const verify = e.message === "VERIFY_EMAIL";
+    $("verifyMail").hidden = !verify;
+    $("payNote").textContent = verify ? "Verify your email first, then tap Restore my subscription." : e.message;
+  }
+}
+async function refreshPremium() {
+  if (!Fire.session) return;
+  const pricing = await Fire.get("config/pricing");
+  store("jaagro-pay", /^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(pricing?.payUrl || "") ? pricing.payUrl : "");
+  keepInfo(await server("/status")); $("verifyMail").hidden = true;
+}
+const studyToggle = $("study").onclick;
+$("study").onclick = () => read().on || premium() ? studyToggle() : page("premium");
+$("fab").onclick = () => page(premium() ? "doubts" : "premium");
+const askNow = $("ask").onclick;
+$("ask").onclick = () => premium() ? askNow() : page("premium");
+$("planChip").onclick = () => { page("premium"); guard(refreshPremium); };
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => $("fab").hidden = false));
+document.querySelectorAll(".plan").forEach(b => b.onclick = () => { plan = b.dataset.plan; drawPremium(); });
+$("trial").onclick = () => guard(async () => { keepInfo(await server("/trial")); $("payNote").textContent = "Your free trial has started."; });
+$("apply").onclick = () => guard(async () => {
+  const code = $("code").value.trim().toUpperCase(); if (!code) return;
+  const q = await server("/quote", { code }); applied = q.code; info.quote = q; drawPremium();
+  $("payNote").textContent = q.code ? `Code applied: ${q.percent}% off` : "The current offer is already better than this code.";
+});
+$("pay").onclick = () => guard(async () => {
+  $("pay").disabled = true;
+  try {
+    const j = await server("/buy", { plan, code: applied });
+    store(WAIT, { t: Date.now(), before: Date.parse(mine().until) || 0 });
+    Android.openPay(j.url);
+    $("payNote").textContent = "Complete the payment. You will come back here and Premium activates automatically.";
+    watchPayment();
+  } finally { $("pay").disabled = false; }
+});
+$("restore").onclick = () => guard(async () => {
+  await Fire.idToken(true); await refreshPremium();
+  $("payNote").innerHTML = premium() ? `Premium is active <span class="ok-ico">${ico("check")}</span>` : "No active subscription found on this email.";
+});
+$("verifyMail").onclick = () => guard(async () => { await Fire.verify(); $("payNote").textContent = "Email sent. Check your inbox and spam folder."; });
+$("avatar").addEventListener("click", () => $("fab").hidden = false);
+const WAIT = "jaagro-waiting";
+let watching = false;
+async function watchPayment() {
+  const w = store(WAIT);
+  if (watching || !w || Date.now() - w.t > 15 * 60000 || !Fire.session) return;
+  watching = true;
+  try {
+    for (let i = 0; i < 100 && Fire.session; i++) {
+      try {
+        keepInfo(await server("/status"));
+        if (premium() && Date.parse(info.until) > w.before) {
+          store(WAIT, null); page("premium"); $("payNote").innerHTML = `Payment received. Premium is active <span class="ok-ico">${ico("check")}</span>`; return;
+        }
+      } catch (e) { if (e.message === "VERIFY_EMAIL") return; }
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  } finally { watching = false; }
+}
+window.onResumeApp = () => { refreshPremium().catch(() => {}); watchPayment(); syncReminders(); drawOverlay(); };
+window.onPaid = () => {
+  if (!store(WAIT)) store(WAIT, { t: Date.now(), before: Date.parse(mine().until) || 0 });
+  page("premium"); $("payNote").textContent = "Payment received. Activating Premium...";
+  refreshPremium().catch(() => {}); watchPayment();
+};
+setInterval(() => { if (read().on && !premium()) Android.toggle(); }, 5000);
+
+// Account
+document.querySelectorAll("[data-page]").forEach(e => e.onclick = ev => {
+  ev.preventDefault(); ev.stopPropagation(); Android.openPage(e.dataset.page);
+});
+$("google").onclick = () => {
+  $("google").disabled = true; $("error").textContent = "Please wait...";
+  Android.googleSignIn(JAAGRO.googleClientId);
+};
+window.onGoogle = async (idToken, error) => {
+  try {
+    if (error) throw new Error(error);
+    const g = await Fire.google(idToken), path = "users/" + Fire.session.uid;
+    if (!await Fire.get(path)) await Fire.set(path, { name: g.name, photo: g.photo, klass: "", email: Fire.session.email, createdAt: new Date(), lastSeen: new Date() });
+    else if (g.photo) await Fire.set(path, { photo: g.photo });
+    $("error").textContent = "";
+    await enter();
+  } catch (e) { Fire.logOut(); $("error").textContent = e.message; }
+  $("google").disabled = false;
+};
+let signup = true, profile = {};
+$("avatar").onclick = () => {
+  document.querySelectorAll("nav button, .page").forEach(e => e.classList.remove("on"));
+  $("profile").classList.add("on"); scrollTo(0, 0); sync();
+};
+function mode() {
+  $("gateTitle").textContent = signup ? "Create account" : "Welcome back";
+  $("go").textContent = signup ? "Sign up" : "Log in";
+  $("swap").textContent = signup ? "Already have an account? Log in" : "New here? Sign up";
+  for (const id of ["sname", "sklass"]) $(id).hidden = !signup;
+  $("forgot").hidden = signup; $("error").textContent = "";
+}
+$("swap").onclick = () => { signup = !signup; mode(); };
+$("forgot").onclick = async () => {
+  try { await Fire.reset($("semail").value.trim()); $("error").textContent = "Password reset email sent."; }
+  catch (e) { $("error").textContent = e.message; }
+};
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  const name = $("sname").value.trim();
+  if (signup && !name) return $("error").textContent = "Enter your name.";
+  $("go").disabled = true; $("error").textContent = "Please wait...";
+  try {
+    await (signup ? Fire.signUp : Fire.logIn)($("semail").value.trim(), $("spass").value);
+    if (signup) await Fire.set("users/" + Fire.session.uid, { name, klass: $("sklass").value.trim(), email: Fire.session.email, createdAt: new Date(), lastSeen: new Date() });
+    $("spass").value = ""; $("error").textContent = "";
+    await enter();
+  } catch (e) { $("error").textContent = e.message; }
+  $("go").disabled = false;
+};
+function showProfile() {
+  const name = profile.name || Fire.session.email;
+  $("avatar").textContent = $("bigAvatar").textContent = $("homeAvatar").textContent = name[0].toUpperCase(); $("homeName").textContent = name;
+  for (const id of ["avatar", "bigAvatar", "homeAvatar"]) {
+    const photo = /^https:\/\/[a-z0-9]+\.googleusercontent\.com\/[\w\-\/=.]+$/i.test(profile.photo || "") ? profile.photo : "";
+    $(id).style.background = photo ? `url("${photo}") center/cover` : "";
+    if (photo) $(id).textContent = "";
+  }
+  $("who").textContent = name; $("mail").textContent = Fire.session.email;
+  $("pname").value = profile.name || ""; $("pklass").value = profile.klass || "";
+}
+async function enter() {
+  $("gate").hidden = true;
+  const s = Fire.session;
+  Android.saveSession(JAAGRO.projectId, JAAGRO.apiKey, s.refresh, s.uid);
+  try { profile = JSON.parse(localStorage.getItem("jaagro-profile")) || {}; } catch {}
+  showProfile(); await sync();
+}
+async function sync() {
+  if (!Fire.session) return;
+  try {
+    const path = "users/" + Fire.session.uid;
+    const p = await Fire.get(path);
+    profile = p || { name: Fire.session.email.split("@")[0], klass: "" };
+    if (profile.blocked) { leave(); $("error").textContent = "Your account has been blocked by the owner."; return; }
+    await Fire.set(path, p ? { lastSeen: new Date() } : { ...profile, email: Fire.session.email, createdAt: new Date(), lastSeen: new Date() });
+    try { localStorage.setItem("jaagro-profile", JSON.stringify(profile)); } catch {}
+    showProfile();
+    drawPremium();
+    refreshPremium().catch(e => console.warn(e.message));
+    try {
+      books = await Fire.list("books"); store("jaagro-books", books);
+      if ($("books").classList.contains("on")) shelf();
+    } catch (e) { console.warn(e.message); }
+    const app = await Fire.get("config/app");
+    $("banner").innerHTML = app?.banner ? ico("megaphone") + " " + esc(app.banner) : ""; $("banner").hidden = !app?.banner;
+    const list = await Fire.inbox();
+    $("inbox").replaceChildren(...(list.length ? list : [{ title: "No messages yet", body: "" }]).map(n => {
+      const d = document.createElement("div"), t = document.createElement("b"), b = document.createElement("div");
+      d.className = "msg"; t.textContent = n.title; b.textContent = n.body; d.append(t, b); return d;
+    }));
+  } catch (e) { console.warn(e.message); }
+}
+function leave() {
+  Fire.logOut(); Android.clearSession(); profile = {}; info = {}; applied = ""; store("jaagro-premium", {}); drawPremium();
+  try { localStorage.removeItem("jaagro-profile"); } catch {}
+  $("inbox").replaceChildren(); signup = false; mode(); $("gate").hidden = false;
+}
+$("saveProfile").onclick = async () => {
+  const name = $("pname").value.trim(); if (!name) return;
+  try {
+    await Fire.set("users/" + Fire.session.uid, { name, klass: $("pklass").value.trim() });
+    await sync(); $("saveProfile").innerHTML = `Saved <span class="ok-ico">${ico("check")}</span>`;
+  } catch (e) { $("saveProfile").textContent = "Not saved. Check internet."; }
+};
+$("logout").onclick = leave;
+$("remove").onclick = async () => {
+  const b = $("remove");
+  if (!b.dataset.sure) { b.dataset.sure = 1; return b.textContent = "Tap again to permanently delete"; }
+  try { await Fire.remove("users/" + Fire.session.uid); await Fire.deleteAccount(); leave(); }
+  catch (e) { b.textContent = "Failed. Log out, log in and try again."; }
+  delete b.dataset.sure;
+};
+mode();
+if (Fire.session) enter();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+
+// Android back button: go one step back inside the app; only exit from Home
+window.goBack = () => {
+  const on = id => $(id).classList.contains("on");
+  if (on("home")) { if (!$("goalPick").hidden) { $("goalPick").hidden = true; return true; } return false; }
+  if (on("planform") || on("preport")) { page("planner"); drawPlanner(); return true; }
+  if (on("books") && (folder || subject || klass)) { folder ? folder = "" : subject ? subject = "" : klass = 0; shelf(); return true; }
+  document.querySelector('nav [data-p="home"]').click(); return true;
+};
+try { Android.uiReady(); } catch (e) {}
+</script>
+</body></html>
