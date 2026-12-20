@@ -10,7 +10,7 @@ main,#gate{max-width:1000px;margin:auto;padding:20px}#gate{max-width:380px}
 input,textarea,select,button{font:inherit;color:inherit;background:#0b0e24;border:1px solid #363c74;border-radius:10px;padding:10px 12px}
 input,textarea,select{width:100%;margin-top:8px}button{cursor:pointer;margin:8px 8px 0 0;background:#2b3060}
 button.primary{background:linear-gradient(100deg,#1668ff,#a22cf0)}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:8px;border-bottom:1px solid #2b3060;white-space:nowrap}
+.scroll{overflow-x:auto}.more{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;color:#aab0e0;font-size:14px}.more button{margin:0}table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;padding:8px;border-bottom:1px solid #2b3060;white-space:nowrap}
 #note{color:#ffb4c4;min-height:22px}
 </style></head><body>
 <div id="gate">
@@ -40,7 +40,10 @@ button.primary{background:linear-gradient(100deg,#1668ff,#a22cf0)}
     <input id="bsubject" placeholder="Subject, e.g. Science" maxlength="40"><input id="bchapter" placeholder="Chapter number (optional), e.g. 1" maxlength="6" inputmode="decimal"><input id="btitle" placeholder="Book / chapter title, e.g. Matter in Our Surroundings" maxlength="80">
     <input id="burl" placeholder="https://ncert.nic.in/... (PDF or ZIP link)"><button class="primary" id="addBook">Add book from link</button>
     <p><b>Or upload a PDF directly</b> (uses the Book title, class, medium and subject above). Upload only books you have the right to share.</p>
-    <input type="file" id="bfile" accept="application/pdf,.pdf"><button class="primary" id="uploadBook">Upload PDF and add book</button>
+    <input type="file" id="bfile" accept="application/pdf,.pdf" multiple><button class="primary" id="uploadBook">Upload PDF(s) and add</button>
+    <p class="hint">Choose many PDFs at once (for example all chapters of one book). Chapter number and title are taken from each file name, so name them like <b>chapter-1.pdf</b>, <b>chapter-2.pdf</b>, or use NCERT names like jesc101.pdf. With one file, the Chapter and Title boxes above are used.</p>
+    <p><b>Or add many links at once</b> (uses the class, medium and subject above). One link per line, either just the link, or <b>chapter | title | link</b>. If you leave out the chapter, numbers continue from the Chapter box (1, 2, 3...).</p>
+    <textarea id="blinks" rows="6" style="width:100%;box-sizing:border-box" placeholder="https://ncert.nic.in/textbook/pdf/jesc101.pdf&#10;2 | Acids, Bases and Salts | https://ncert.nic.in/textbook/pdf/jesc102.pdf"></textarea><button class="primary" id="addMany">Add all links</button>
     <details><summary>PDF storage setup (one time)</summary>
       <input id="ghRepo" placeholder="GitHub repository, e.g. yeditsstudio-rgb/jaagro-books">
       <input id="ghToken" type="password" placeholder="GitHub token (stays only in this browser)" autocomplete="off">
@@ -78,11 +81,32 @@ function row(cells, buttons = [], tag = "td") {
   }
   return tr;
 }
+// Long lists show only a few rows at first, with a "View more" button
+const SHOW = { users: 3, books: 3 }, FIRST = 3, STEP = 10;
+function limited(id, rows, redraw) {
+  let foot = document.getElementById(id + "More");
+  if (!foot) { foot = document.createElement("div"); foot.id = id + "More"; foot.className = "more"; $(id).parentElement.after(foot); }
+  const n = Math.min(SHOW[id], rows.length);
+  foot.replaceChildren();
+  if (rows.length > FIRST) {
+    const t = document.createElement("span"); t.textContent = `Showing ${n} of ${rows.length}`; foot.append(t);
+    if (n < rows.length) { const b = document.createElement("button"); b.textContent = "View more"; b.onclick = () => { SHOW[id] += STEP; redraw(); }; foot.append(b);
+      const a = document.createElement("button"); a.textContent = "View all"; a.onclick = () => { SHOW[id] = rows.length; redraw(); }; foot.append(a); }
+    if (SHOW[id] > FIRST) { const l = document.createElement("button"); l.textContent = "Show less"; l.onclick = () => { SHOW[id] = FIRST; redraw(); }; foot.append(l); }
+  }
+  return rows.slice(0, n);
+}
 function drawUsers() {
   const q = $("search").value.toLowerCase();
   $("users").replaceChildren(row(["Name", "Email", "Class", "Joined", "Last seen", "Action"], [], "th"),
-    ...users.filter(u => `${u.name} ${u.email} ${u.klass}`.toLowerCase().includes(q)).map(u =>
+    ...limited("users", users.filter(u => `${u.name} ${u.email} ${u.klass}`.toLowerCase().includes(q)), drawUsers).map(u =>
       row([u.name, u.email, u.klass || "-", day(u.createdAt), day(u.lastSeen)], [[u.blocked ? "Unblock" : "Block", async () => { await Fire.set("users/" + u.id, { blocked: !u.blocked }); await load(); }]])));
+}
+let booksList = [];
+function drawBooks() {
+  $("books").replaceChildren(row(["Medium", "Class", "Subject", "Ch.", "Title", "Action"], [], "th"), ...limited("books", booksList, drawBooks).map(k => row([k.medium, k.klass, k.subject, k.chapter || "-", k.title], [
+    ["Test link", async () => { window.open(k.url, "_blank", "noopener"); }],
+    ["Delete", async () => { await Fire.remove("books/" + k.id); if (k.path) await removeUpload(k.path).catch(() => {}); await load(); }]])));
 }
 async function load() {
   users = (await Fire.list("users")).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
@@ -97,9 +121,7 @@ async function load() {
   const allBooks = await Fire.list("books");
   drawExtras(allBooks.filter(b => b.folder));
   const books = allBooks.filter(b => !b.folder).sort((a, b) => `${a.medium}${a.klass.padStart(2, "0")}${a.subject}${String(a.chapter || 0).padStart(4, "0")}`.localeCompare(`${b.medium}${b.klass.padStart(2, "0")}${b.subject}${String(b.chapter || 0).padStart(4, "0")}`));
-  $("books").replaceChildren(row(["Medium", "Class", "Subject", "Ch.", "Title", "Action"], [], "th"), ...books.map(k => row([k.medium, k.klass, k.subject, k.chapter || "-", k.title], [
-    ["Test link", async () => { window.open(k.url, "_blank", "noopener"); }],
-    ["Delete", async () => { await Fire.remove("books/" + k.id); if (k.path) await removeUpload(k.path).catch(() => {}); await load(); }]])));
+  booksList = books; drawBooks();
   $("banner").value = (await Fire.get("config/app"))?.banner || "";
   const isOwner = Fire.session.email === OWNER.toLowerCase();
   $("team").hidden = !isOwner;
@@ -146,7 +168,7 @@ $("send").onclick = run(async () => { await Fire.verify(); note("Verification em
 $("done").onclick = run(enter);
 $("logout").onclick = $("back").onclick = () => { Fire.logOut(); location.reload(); };
 $("refresh").onclick = run(load);
-$("search").oninput = drawUsers;
+$("search").oninput = () => { SHOW.users = FIRST; drawUsers(); };
 $("push").onclick = run(async () => {
   const title = $("title").value.trim(), body = $("body").value.trim();
   if (!title || !body) return note("Enter a title and message.");
@@ -222,20 +244,63 @@ async function removeUpload(path) {
   const { sha } = await r.json();
   await api(path.split("/").map(encodeURIComponent).join("/"), { method: "DELETE", body: JSON.stringify({ message: "Remove book", sha }) });
 }
+function fromName(name, next) {
+  const base = name.replace(/\.pdf$/i, "").replace(/_+/g, " ").trim();
+  const code = base.match(/^[a-z]{3,5}\d?(\d{2})$/i);
+  if (code) return { chapter: String(+code[1]), title: "" };
+  const m = base.match(/^(?:chapter|ch|lesson|unit)?[\s-]*(\d{1,2})(?!\d)[\s.\-:]*(.*)$/i);
+  if (m) return { chapter: m[1], title: m[2].replace(/-/g, " ").trim() };
+  return { chapter: next ? String(next) : "", title: base.replace(/-/g, " ").replace(/\s+/g, " ") };
+}
+async function putPdf(path, f, message) {
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
+  const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message, content: data, branch: "main" }) });
+  if (!r.ok) throw await ghError(r, path);
+}
 $("uploadBook").onclick = run(async () => {
   if (!gh.repo || !gh.token) throw new Error("First open 'PDF storage setup' and save the repository and token.");
-  const f = $("bfile").files[0];
-  if (!f || !/\.pdf$/i.test(f.name)) throw new Error("Choose a PDF file.");
-  if (f.size > 90 * 1024 * 1024) throw new Error("PDF is bigger than 90 MB. Make it smaller or use a link.");
-  const entry = book($("bmedium").value, $("bclass").value, $("bsubject").value, $("btitle").value, "https://raw.githubusercontent.com/x/y/main/x.pdf", $("bchapter").value);
-  const path = `books/${entry.medium}/${entry.klass}/${slug(entry.subject)}-${slug(entry.title)}-${Date.now()}.pdf`;
-  note("Uploading... please wait");
-  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file")); r.readAsDataURL(f); });
-  const r = await api(path.split("/").map(encodeURIComponent).join("/"), { method: "PUT", body: JSON.stringify({ message: "Add book", content: data, branch: "main" }) });
-  if (!r.ok) throw await ghError(r, path);
-  entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
-  await Fire.add("books", entry);
-  $("bfile").value = $("btitle").value = ""; await load(); note("PDF uploaded and book added.");
+  const files = [...$("bfile").files].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+  if (!files.length || files.some(f => !/\.pdf$/i.test(f.name))) throw new Error("Choose one or more PDF files.");
+  if (files.some(f => f.size > 90 * 1024 * 1024)) throw new Error("A PDF is bigger than 90 MB. Make it smaller or use a link.");
+  let next = +$("bchapter").value || 0, done = 0;
+  const many = files.length > 1;
+  try {
+    for (const f of files) {
+      let chapter = $("bchapter").value, title = $("btitle").value;
+      if (many) {
+        ({ chapter, title } = fromName(f.name, next));
+        if (chapter) next = Math.floor(+chapter) + 1;
+      }
+      const entry = book($("bmedium").value, $("bclass").value, $("bsubject").value, title, "https://raw.githubusercontent.com/x/y/main/x.pdf", chapter);
+      const path = `books/${entry.medium}/${entry.klass}/${slug(entry.subject)}-${slug(entry.title)}-${Date.now()}.pdf`;
+      note(`Uploading ${done + 1} of ${files.length}: ${f.name} ... please wait`);
+      await putPdf(path, f, "Add book");
+      entry.url = `https://raw.githubusercontent.com/${gh.repo}/main/${path}`; entry.path = path;
+      await Fire.add("books", entry);
+      done++;
+    }
+  } finally { if (done) await load(); }
+  $("bfile").value = $("btitle").value = ""; if (many && next) $("bchapter").value = String(next);
+  note(done + " PDF" + (done > 1 ? "s" : "") + " uploaded and added.");
+});
+$("addMany").onclick = run(async () => {
+  const lines = $("blinks").value.split("\n").map(l => l.trim()).filter(Boolean);
+  if (!lines.length) throw new Error("Paste at least one link.");
+  let next = +$("bchapter").value || 0;
+  const entries = lines.map((line, i) => {
+    try {
+      const p = line.split("|").map(x => x.trim()), url = p.pop();
+      let chapter = p[0] || "", title = p[1] || "";
+      if (!chapter && next) chapter = String(next);
+      if (chapter) next = Math.floor(+chapter) + 1;
+      return book($("bmedium").value, $("bclass").value, $("bsubject").value, title, url, chapter);
+    } catch (e) { throw new Error("Line " + (i + 1) + ": " + e.message); }
+  });
+  let done = 0;
+  try { for (const e of entries) { note(`Adding ${done + 1} of ${entries.length}...`); await Fire.add("books", e); done++; } }
+  finally { if (done) await load(); }
+  $("blinks").value = ""; if (next) $("bchapter").value = String(next);
+  note(done + " books added.");
 });
 // Extra folders: a folder is a placeholder entry, and its items are books with the same folder name
 function drawExtras(list) {
