@@ -56,7 +56,7 @@ h1,h2{overflow-wrap:anywhere}
 #fab{position:fixed;right:30px;bottom:96px;width:62px;height:62px;border-radius:50%;font-size:28px;background:linear-gradient(135deg,#22c8ff,#a22cf0);box-shadow:0 8px 24px #7b2ff7aa;z-index:3}
 .seg{display:flex;gap:6px;padding:5px;margin-top:16px;border-radius:16px;background:#00000040}.seg button{flex:1;padding:10px;border-radius:12px;background:none}.seg .on{background:linear-gradient(135deg,#1668ff,#a22cf0)}
 #crumb{margin-top:16px;font-weight:700}#crumb button{background:#ffffff18;border-radius:10px;padding:6px 12px;margin-right:10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.tile{padding:20px 10px;border-radius:18px;background:#ffffff0f;border:1px solid #ffffff1f;overflow-wrap:anywhere}.tile b{display:block;font-size:30px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.tile{padding:20px 10px;border-radius:18px;background:#ffffff0f;border:1px solid #ffffff1f;overflow-wrap:anywhere}.tile b{display:block;font-size:30px}.tile small{display:block;margin-top:6px;opacity:.7;font-size:13px}
 .book{overflow-wrap:anywhere}.book .row{display:flex;gap:8px}.book .row button{flex:1}.small{font-size:12px;color:#9aa0c3;margin-top:18px}
 .plan{display:block;width:100%;text-align:left;padding:18px;margin-top:12px;border-radius:18px;background:#ffffff0f;border:2px solid #ffffff22}.plan.sel{border-color:#22e4ff;background:#22e4ff14}.plan b{font-size:24px;display:block}.tag{float:right;background:linear-gradient(90deg,#ffb020,#ff5ea8);color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px}
 .row2{display:flex;gap:8px;margin-top:12px}.row2 input{margin:0!important;flex:1;min-width:0}.row2 button{padding:0 18px;border-radius:12px;background:#ffffff18}#payNote{margin-top:12px;color:#ffd37a}
@@ -394,7 +394,7 @@ setTimeout(drawOverlay, 300);
 
 // Books
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let books = store("jaagro-books") || [], medium = store("jaagro-medium") || "english", klass = 0, subject = "", folder = "", waiting = null;
+let books = store("jaagro-books") || [], medium = store("jaagro-medium") || "english", klass = 0, subject = "", folder = "", bk = "", waiting = null;
 const icons = { math: "math", science: "science", physics: "atom", chemistry: "science", biology: "leaf", social: "globe", history: "landmark", geography: "map", english: "book", hindi: "pen", sanskrit: "pen", account: "chart", business: "briefcase", econom: "report", politic: "scale", computer: "laptop" };
 const icon = n => Object.entries(icons).find(([k]) => n.toLowerCase().includes(k))?.[1] || "book";
 function ico(n) { return `<svg class="ico"><use href="#i-${n}"/></svg>`; }
@@ -585,8 +585,8 @@ function bookCard(b, box) {
 function shelf() {
   const box = el("div", "grid"), mine = books.filter(b => !b.folder && b.medium === medium && +b.klass === klass);
   const folders = [...new Set(books.filter(b => b.folder).map(b => b.folder))].sort((a, b) => a.localeCompare(b));
-  const back = el("button", "", "‹ Back", () => { folder ? folder = "" : subject ? subject = "" : klass = 0; shelf(); });
-  $("crumb").replaceChildren(...(klass || folder ? [back] : []), folder ? withIco("folder", folder) : !klass ? "Choose your class" : subject ? `Class ${klass} › ${subject}` : `Class ${klass}: choose subject`);
+  const back = el("button", "", "‹ Back", () => { folder ? folder = "" : bk ? bk = "" : subject ? subject = "" : klass = 0; shelf(); });
+  $("crumb").replaceChildren(...(klass || folder ? [back] : []), folder ? withIco("folder", folder) : !klass ? "Choose your class" : subject ? `Class ${klass} › ${subject}${bk ? " › " + bk : ""}` : `Class ${klass}: choose subject`);
   document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === medium));
   if (folder) {
     box.className = "";
@@ -594,10 +594,15 @@ function shelf() {
   } else if (!klass) {
     for (let c = 6; c <= 12; c++) box.append(tile("folder", "Class " + c, () => { klass = c; shelf(); }));
     for (const n of folders) box.append(tile("folder", n, () => { folder = n; shelf(); }));
-  } else if (!subject) for (const n of [...new Set(mine.map(b => b.subject))].sort()) box.append(tile(icon(n), n, () => { subject = n; shelf(); }));
+  } else if (!subject) for (const n of [...new Set(mine.map(b => b.subject))].sort()) box.append(tile(icon(n), n, () => { subject = n; bk = ""; shelf(); }));
   else {
     box.className = "";
-    for (const b of mine.filter(b => b.subject === subject).sort((x, y) => (x.chapter ? +x.chapter : 1e6) - (y.chapter ? +y.chapter : 1e6) || x.title.localeCompare(y.title, undefined, { numeric: true }))) bookCard(b, box);
+    const inSubject = mine.filter(b => b.subject === subject), mainName = "Main book";
+    const names = [...new Set(inSubject.map(b => b.book || mainName))].sort((a, b) => a === mainName ? -1 : b === mainName ? 1 : a.localeCompare(b, undefined, { numeric: true }));
+    if (names.length > 1 && !bk) {
+      box.className = "grid";
+      for (const n of names) { const count = inSubject.filter(b => (b.book || mainName) === n).length; const t = tile("book", n, () => { bk = n; shelf(); }); t.append(el("small", "", count + (count === 1 ? " chapter" : " chapters"))); box.append(t); }
+    } else for (const b of inSubject.filter(b => names.length < 2 || (b.book || mainName) === bk).sort((x, y) => (x.chapter ? +x.chapter : 1e6) - (y.chapter ? +y.chapter : 1e6) || x.title.localeCompare(y.title, undefined, { numeric: true }))) bookCard(b, box);
   }
   $("shelf").replaceChildren(box);
   if ((klass || folder) && !box.children.length) $("shelf").replaceChildren(el("div", "card", "No books added yet. Check your internet or try again later."));
@@ -622,7 +627,7 @@ function states() {
 setInterval(() => { if (!document.hidden) states(); }, 900);
 document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { medium = b.dataset.m; store("jaagro-medium", medium); subject = ""; shelf(); });
 function myClass() { const n = +(String(profile?.klass || "").match(/\d+/)?.[0] || 0); return n >= 6 && n <= 12 ? n : 0; }
-document.querySelector('nav [data-p="books"]').addEventListener("click", () => { klass = myClass(); subject = ""; folder = ""; shelf(); });
+document.querySelector('nav [data-p="books"]').addEventListener("click", () => { klass = myClass(); subject = ""; folder = ""; bk = ""; shelf(); });
 $("fab").onclick = () => {
   document.querySelectorAll("nav button, .page").forEach(e => e.classList.remove("on"));
   $("doubts").classList.add("on"); scrollTo(0, 0);
@@ -852,7 +857,7 @@ window.goBack = () => {
   const on = id => $(id).classList.contains("on");
   if (on("home")) { if (!$("goalPick").hidden) { $("goalPick").hidden = true; return true; } return false; }
   if (on("planform") || on("preport")) { page("planner"); drawPlanner(); return true; }
-  if (on("books") && (folder || subject || klass)) { folder ? folder = "" : subject ? subject = "" : klass = 0; shelf(); return true; }
+  if (on("books") && (folder || subject || klass)) { folder ? folder = "" : bk ? bk = "" : subject ? subject = "" : klass = 0; shelf(); return true; }
   document.querySelector('nav [data-p="home"]').click(); return true;
 };
 try { Android.uiReady(); } catch (e) {}
